@@ -112,7 +112,10 @@ advise() {
 	# verdict.
 	n=$(head -n 8 "${work}.out" | grep -n -m 1 '^\*\*' | cut -d: -f1 || true)
 	if [[ -n $n ]] && ((n > 1)); then
-		sed -i "1,$((n - 1))d" "${work}.out"
+		# Not sed -i: it calls fchown, which the unit's SystemCallFilter
+		# answers with SIGSYS.
+		tail -n "+$n" "${work}.out" >"${work}.tmp"
+		mv "${work}.tmp" "${work}.out"
 	fi
 
 	# Every layout opens with a bold verdict. A degraded model exits 0 with a
