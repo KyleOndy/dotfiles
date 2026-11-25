@@ -341,6 +341,18 @@ function formatLokiResult(data: { resultType: string; result: any }): string {
   return data.result.length === 0 ? text + NO_STREAM_HINT : text;
 }
 
+function limitReached(
+  data: { resultType: string; result: any },
+  limit: number,
+): boolean {
+  if (data.resultType !== "streams") return false;
+  const total = data.result.reduce(
+    (n: number, s: { values: unknown[] }) => n + s.values.length,
+    0,
+  );
+  return total >= limit;
+}
+
 function median(sorted: number[]): number {
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
@@ -633,6 +645,7 @@ export default function (pi: ExtensionAPI) {
         return result(formatLokiResult(json.data));
       }
       const { start: from, end, step } = parseRange({ ...params, start });
+      const limit = params.limit ?? DEFAULT_LOG_LIMIT;
       const json = await get(
         LOKI,
         "/loki/api/v1/query_range",
@@ -641,12 +654,16 @@ export default function (pi: ExtensionAPI) {
           start: toNs(from),
           end: toNs(end),
           step,
-          limit: String(params.limit ?? DEFAULT_LOG_LIMIT),
+          limit: String(limit),
           direction: "backward",
         },
         signal,
       );
-      return result(formatLokiResult(json.data));
+      // Ahead of the lines, where the output cap cannot cut it off.
+      const note = limitReached(json.data, limit)
+        ? `limit of ${limit} reached: only the newest lines follow, so the oldest shown is not the first. Date the first with a count_over_time range query.\n`
+        : "";
+      return result(note + formatLokiResult(json.data));
     },
   });
 
