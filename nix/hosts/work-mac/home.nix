@@ -202,10 +202,12 @@
       runtimeInputs = [
         coreutils
         findutils
+        flock
         gawk
         gnugrep
         gnused
         git
+        jq
       ];
       text = lib.removePrefix "#!/usr/bin/env bash\n" (builtins.readFile ./disk-reclaim.sh);
     })

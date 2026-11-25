@@ -68,22 +68,28 @@ frees what it rooted.
 ## 5. alamode sessions
 
 `~/.local/state/alamode/workspaces/<id>` holds a session's transcript and
-private git storage (`<id>/.bare`); `records/<id>` is its audit trail.
-alamode has no delete command, and `alamode sessions peek` refuses most old
-sessions ("workspace root was replaced", coordinator children). Check the
-storage directly instead, with the source from `alamode sessions` (JSON
-lines, `.id` and `.source`):
+private git storage; `records/<id>` is its audit trail. alamode has no
+delete command.
 
-- every tip from `git -C <id>/.bare for-each-ref refs/heads refs/tags`
-  passes `git -C <source> cat-file -e <sha>^{commit}`, and
-- `git -C <id>/worktree status --porcelain` is empty.
+Never run git in `<id>/.bare` or `<id>/worktree`, not even `git status`.
+The session's agent can write that repository's config, and git would run
+what it names (`core.fsmonitor`, a clean filter) as Kyle, outside the
+sandbox.
 
-Either one failing still allows two cases. A tip whose subject is "Snapshot
-authorized working files for Pi" is alamode's launch snapshot, with no
-agent commit after it. A `~/work` tip from before 2026-10-27 may live in
-`~/.local/state/work-prerewrite-2026-10-27.git` instead, from that day's
-history rewrite. Anything else stays. Keep records unless Kyle says
-otherwise.
+`disk-reclaim sessions` reads the storage as data and changes nothing. It
+prints one line per session:
+
+- `clear`: no process holds its lock, every commit its refs, stashes and
+  HEADs name is on a branch or tag of its source (or is alamode's launch
+  snapshot, or is in the pre-rewrite copy of `~/work`), and its files match
+  its HEAD.
+- `keep: <reason>`: leave it. To look closer at one that started in a
+  checkout, use `alamode sessions peek <id>`, which reads it as data too.
+
+Propose deleting `workspaces/<id>` for `clear` sessions only, then run
+`disk-reclaim sessions` again right before the deletion. Check `alamode coord
+ls` first: agents it lists as running keep their workspaces. Keep records
+unless Kyle says otherwise.
 
 ## 6. VMs
 

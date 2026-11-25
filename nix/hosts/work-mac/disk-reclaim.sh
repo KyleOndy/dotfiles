@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Usage: disk-reclaim [report|quick]
-#   report  (default) sizes of the places this mac fills up. Changes nothing.
-#   quick   drops what a rebuild or re-download restores, then prints the gain.
+# Usage: disk-reclaim [report|quick|sessions]
+#   report    (default) sizes of the places this mac fills up. Changes nothing.
+#   quick     drops what a rebuild or re-download restores, then prints the gain.
+#   sessions  which alamode sessions hold nothing of their own. Changes nothing.
 # What needs judgment (worktrees, ticket clones, alamode sessions, VMs) is the
 # disk-reclaim skill's job, not this script's.
 
 readonly DATA_VOLUME=/System/Volumes/Data
 TMP=$(getconf DARWIN_USER_TEMP_DIR)
 readonly TMP="${TMP%/}"
-readonly ALAMODE_ROOTS="${HOME}/.local/state/alamode/gcroots"
+readonly ALAMODE_STATE="${HOME}/.local/state/alamode"
+readonly ALAMODE_ROOTS="${ALAMODE_STATE}/gcroots"
+# Holds ~/work's history from before the 2026-10-27 rewrite.
+readonly WORK_PREREWRITE="${HOME}/.local/state/work-prerewrite-2026-10-27.git"
 readonly HM_CURRENT="${HOME}/.local/state/home-manager/gcroots/current-home"
 readonly ENVTEST_BIN='/bin/k8s/[^/]+/(etcd|kube-apiserver)$'
 
@@ -46,6 +50,122 @@ stale_alamode_roots() {
 		grep -qxF "$(readlink "$link")" "$current" || echo "$link"
 	done
 	rm -f "$current"
+}
+
+# alamode holds a session's launch.lock for as long as the session runs.
+session_running() { [[ -e $1/launch.lock ]] && ! flock -n "$1/launch.lock" true; }
+
+any_session_running() {
+	local record
+	for record in "$ALAMODE_STATE"/records/*; do
+		if session_running "$record"; then return 0; fi
+	done
+	return 1
+}
+
+# Every commit a session's storage names: branches, tags, stashes and HEADs.
+# Read as text, see session_verdict. The session may replace any of these
+# files with a symlink, so only regular files count.
+session_tips() {
+	local common=$1
+	{
+		find "$common/refs" "$common/packed-refs" "$common/HEAD" -type f -exec cat {} +
+		find "$common/worktrees" -type f -name HEAD -not -path '*/logs/*' -exec cat {} +
+		find "$common/logs/refs/stash" -type f -exec awk '{print $2}' {} +
+	} 2>/dev/null | sed -nE 's/^([0-9a-f]{40})( .*)?$/\1/p' | sort -u
+}
+
+# True when a branch, remote-tracking branch or tag of repo reaches the
+# commit. refs/alamode/peek does not count, quitting the session deletes it.
+reaches() {
+	[[ -n $(git -C "$1" for-each-ref --count=1 --contains "$2" refs/heads refs/remotes refs/tags 2>/dev/null) ]]
+}
+
+# Prints "clear" or "keep: <reason>". The session's agent can write its git
+# config, and git opened there would run its hooks, filters and fsmonitor as
+# the user. So refs are read as text, and objects and files only through a
+# scratch repository that has none of that config.
+session_verdict() {
+	local ws=$1 record="${ALAMODE_STATE}/records/${1##*/}"
+	local manifest="${record}/manifest.json" source snapshot common git_dir
+	local -a tips
+	if [[ ! -f $manifest || -L $ws/worktree ]]; then
+		echo "keep: no manifest, or its worktree is a symlink"
+		return
+	fi
+	if session_running "$record"; then
+		echo "keep: running"
+		return
+	fi
+	if [[ $(jq -r '.coordinator.role // ""' "$manifest") == child ]]; then
+		echo "keep: coordinator child, its source is no checkout of yours"
+		return
+	fi
+	source=$(jq -r '.workspace.source // ""' "$manifest")
+	snapshot=$(jq -r '.workspace.snapshot_commit // ""' "$manifest")
+	common=$(jq -r '.workspace.common_dir // ""' "$manifest")
+	git_dir=$(jq -r '.workspace.git_dir // ""' "$manifest")
+	if [[ -z $source || ! -d $source ]]; then
+		echo "keep: no source checkout to hold its commits"
+		return
+	fi
+	if [[ $common != "$ws"/* || $git_dir != "$ws"/* || -e $common/reftable ]]; then
+		echo "keep: storage layout not recognized"
+		return
+	fi
+
+	mapfile -t tips < <(session_tips "$common")
+	local tip
+	for tip in "${tips[@]}"; do
+		# The launch snapshot, which is the checkout's files at launch.
+		[[ $tip != "$snapshot" ]] || continue
+		reaches "$source" "$tip" || { [[ -d $WORK_PREREWRITE ]] && reaches "$WORK_PREREWRITE" "$tip"; } || {
+			echo "keep: ${tip:0:12} is on no branch or tag of ${source}"
+			return
+		}
+	done
+
+	local head="" scratch dirty
+	if [[ -f $git_dir/HEAD && ! -L $git_dir/HEAD ]]; then head=$(head -n 1 "$git_dir/HEAD"); fi
+	if [[ $head =~ ^ref:\ (refs/[A-Za-z0-9._/-]+)$ && $head != *..* ]]; then
+		local ref=${BASH_REMATCH[1]}
+		if [[ -f $common/$ref && ! -L $common/$ref ]]; then
+			head=$(head -n 1 "$common/$ref")
+		else
+			head=$(sed -nE "s#^([0-9a-f]{40}) ${ref}\$#\1#p" "$common/packed-refs" 2>/dev/null)
+		fi
+	fi
+	if [[ ! $head =~ ^[0-9a-f]{40}$ ]]; then
+		echo "keep: no commit at HEAD"
+		return
+	fi
+	scratch=$(mktemp -d)
+	if dirty=$(
+		export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+		export GIT_ALTERNATE_OBJECT_DIRECTORIES="$common/objects"
+		git init -q "$scratch" &&
+			git --git-dir="$scratch/.git" update-ref --no-deref HEAD "$head" &&
+			git --git-dir="$scratch/.git" read-tree HEAD &&
+			git --git-dir="$scratch/.git" --work-tree="$ws/worktree" \
+				status --porcelain --untracked-files=all --ignore-submodules=all 2>/dev/null |
+			# A missing file is either protected and never copied in, or
+			# deleted, and its content is in HEAD.
+			sed '/^ D /d'
+	) && [[ -z $dirty ]]; then
+		echo clear
+	else
+		echo "keep: files differ from its HEAD, or cannot be compared"
+	fi
+	rm -rf "$scratch"
+}
+
+sessions() {
+	local ws
+	for ws in "$ALAMODE_STATE"/workspaces/*; do
+		if [[ -d $ws && ! -L $ws ]]; then
+			printf '%s\t%s\t%s\n' "${ws##*/}" "$(du -xsh "$ws" 2>/dev/null | cut -f1)" "$(session_verdict "$ws")"
+		fi
+	done
 }
 
 # Worktree directories whose gitdir is missing. A .direnv inside one roots
@@ -167,8 +287,9 @@ quick() {
 case "${1:-report}" in
 report) report ;;
 quick) quick ;;
+sessions) sessions ;;
 *)
-	echo "usage: disk-reclaim [report|quick]" >&2
+	echo "usage: disk-reclaim [report|quick|sessions]" >&2
 	exit 2
 	;;
 esac
