@@ -48,15 +48,17 @@ upstream source. Keep the rest of the ticket directory: notes, drafts and
 data are the record. A clone can go unless it holds work of its own:
 
 ```bash
-git -C <clone> log --oneline --branches --not --remotes   # unpushed commits
+git -C <clone> log --oneline HEAD --branches --not --remotes   # unpushed commits
 git -C <clone> stash list
-git -C <clone> status --porcelain | grep -v '^??' | cut -c1-2 | sort | uniq -c
+git -C <clone> status --porcelain | cut -c1-2 | sort | uniq -c
 ```
 
 A status of only ` D` lines is a checkout cut short, often by a full disk,
-and holds nothing. `pr-<n>` branches are fetched PR heads, already on
-GitHub. A branch of Kyle's own that `git ls-remote origin` does not list
-stays.
+and holds nothing. Any other line, `??` included, keeps the clone: git
+cannot restore an untracked file. A `pr-<n>` branch is a fetched PR head
+only while its tip is what `git ls-remote origin refs/pull/<n>/head`
+prints; with commits of its own on top, the clone stays. So does a clone
+with a branch of Kyle's own that `git ls-remote origin` does not list.
 
 ## 4. Orphaned worktree dirs
 
@@ -95,10 +97,15 @@ unless Kyle says otherwise.
 
 - `~/.local/share/alamode-builder/tart`: `builder.json`'s `base_vm` is the
   one in use; its `tart` is the binary to run, under
-  `TART_HOME=~/.local/share/alamode-builder/tart`. Any other VM, and
-  `tart/cache` (`tart prune --entries caches`), matter only for
-  re-provisioning. They share blocks with `base_vm`: a base VM and an OCI
-  cache that `du` put at 62G freed 2.5G.
+  `TART_HOME=~/.local/share/alamode-builder/tart`. A `build-<uuid>` VM is a
+  build's, kept for inspection and deleted by no one else
+  (`nix/pkgs/alamode-builder/README.md`). It stays while `tart list` shows
+  it running, and until Kyle has seen its record in `build-<uuid>` under
+  `builder.json`'s `record_root`. Other VMs matter only for re-provisioning,
+  and so does `tart/cache`. Prune it with
+  `tart prune --entries caches --space-budget 0` (without a criterion it
+  refuses). They share blocks with `base_vm`: a base VM and an OCI cache that
+  `du` put at 62G freed 2.5G.
 - `~/.lima/forge-*`: through forge's own commands only; see the forge-debug
   skill. Never `limactl delete` an instance a coordinator agent leases.
 - `~/.colima`: `docker image prune -a` frees space inside the VM, not on the
