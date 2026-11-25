@@ -1668,7 +1668,6 @@ in
             "@stephanwieser"
             "@TailfinCycling"
             "@TENTISTHENEWRENT"
-            "@the_dirtbags"
             "@themountainraces"
             "@TheVCAdventures" # The Vegan Cyclist
             "@tristanbogaard"
