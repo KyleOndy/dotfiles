@@ -55,7 +55,10 @@ outside that range, and say how far.
    still gets its distinct messages listed before you call it normal: the
    count can hold while a new error replaces old ones. Before calling a
    count a jump, run `baseline` on the specific line that stood out
-   (`|= "<text>"`), not only the broad regex. A line a weekly job logs
+   (`|= "<text>"`), not only the broad regex. A steady count is not
+   health: an error at the same rate every run can be one thing failing every
+   run. Unless an entry covers it, read one such line in full and say what it
+   stops. A line a weekly job logs
    compares by week, with `count_over_time(...[7d])` over the prior weeks:
    one day holds none, one or all of a week's runs. A unit that logs a fixed
    burst at every start rises with its starts, so before calling its count a trend, count its starts with a
