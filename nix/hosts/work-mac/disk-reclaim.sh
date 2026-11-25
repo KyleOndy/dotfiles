@@ -176,7 +176,7 @@ orphan_worktrees() {
 		gitdir=$(sed -n 's/^gitdir: //p' "$gitfile")
 		[[ $gitdir == /* ]] || gitdir="$(dirname "$gitfile")/${gitdir}"
 		if [[ ! -d $gitdir ]]; then dirname "$gitfile"; fi
-	done < <(find "${HOME}/src" -mindepth 3 -maxdepth 4 -name .git -type f 2>/dev/null)
+	done < <(find "${HOME}/src" -mindepth 3 -maxdepth 5 -name .git -type f 2>/dev/null)
 }
 
 # Worktrees whose upstream branch was deleted, usually a merged PR. As of the
@@ -239,11 +239,13 @@ quick() {
 	local before
 	before=$(free_kib)
 
-	if command -v go >/dev/null; then go clean -cache; fi
-	if command -v golangci-lint >/dev/null; then golangci-lint cache clean; fi
-	if command -v uv >/dev/null; then uv cache prune --quiet; fi
+	# Each step runs on its own, so one that fails leaves the rest to free disk.
+	if command -v go >/dev/null; then go clean -cache || echo "go clean failed" >&2; fi
+	if command -v golangci-lint >/dev/null; then golangci-lint cache clean || echo "golangci-lint cache clean failed" >&2; fi
+	# A running uv holds the cache lock. 10 s, uv waits 5 min by default.
+	if command -v uv >/dev/null; then UV_LOCK_TIMEOUT=10 uv cache prune --quiet || echo "uv cache prune failed" >&2; fi
 	# Base images colima downloaded to create its VM.
-	rm -rf "${HOME}/Library/Caches/colima"
+	rm -rf "${HOME}/Library/Caches/colima" || echo "colima cache removal failed" >&2
 
 	local -a pids
 	mapfile -t pids < <(orphan_envtest_pids)
@@ -254,25 +256,29 @@ quick() {
 		mapfile -t pids < <(orphan_envtest_pids)
 		if ((${#pids[@]})); then kill -9 "${pids[@]}" 2>/dev/null || true; fi
 	fi
-	# A dir named in a live process's arguments belongs to a running test.
+	# A dir named in a live process's arguments belongs to a running test, and
+	# a starting test makes its dir before any process names it. Matched with
+	# [[ ]] because grep's here-string needs a temp file, which a full disk
+	# refuses, and a failed match would read as dead.
 	local live dir
 	live=$(ps -Ao command=)
-	for dir in "$TMP"/k8s_test_framework_*; do
-		[[ -d $dir ]] || continue
-		grep -qF "$dir" <<<"$live" || rm -rf "$dir"
-	done
+	while IFS= read -r -d "" dir; do
+		[[ $live == *"$dir"* ]] || rm -rf "$dir" || echo "could not remove ${dir}" >&2
+	done < <(find "$TMP" -maxdepth 1 -type d -name 'k8s_test_framework_*' -mmin +60 -print0)
 
 	local -a stale
 	mapfile -t stale < <(stale_alamode_roots)
 	local link busy=0
+	# A running session pins more store paths than its processes name.
+	if any_session_running; then busy=1; fi
 	for link in "${stale[@]}"; do
-		if grep -qF "$(readlink "$link")" <<<"$live"; then
+		if [[ $live == *"$(readlink "$link")"* ]]; then
 			busy=1
 			break
 		fi
 	done
 	if ((busy)); then
-		echo "kept stale alamode gcroots: a running process uses one"
+		echo "kept stale alamode gcroots: a session or process may use one"
 	elif ((${#stale[@]})); then
 		rm -f "${stale[@]}"
 		echo "removed ${#stale[@]} stale alamode gcroots"
