@@ -218,7 +218,13 @@ in
               "availability != subscriber_only & availability != premium_only & availability != needs_auth"
             ];
 
-            overrides.tv_show_directory = cfg.media_dir;
+            overrides = {
+              tv_show_directory = cfg.media_dir;
+
+              # Partial titles of 360p originals. The resolution assert reads
+              # one as throttling and stops its channel there every night.
+              resolution_assert_ignore_titles = ''{ ["Oscar Freire SHOT WITH GUN"] }'';
+            };
           };
         };
 
