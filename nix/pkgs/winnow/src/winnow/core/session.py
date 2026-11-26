@@ -4,6 +4,7 @@ This module provides the core state management for photo culling sessions,
 including photo status tracking and session state.
 """
 
+import bisect
 import sys
 from dataclasses import dataclass, field
 from enum import Enum
@@ -143,6 +144,23 @@ class Session:
             self.keepers.add(path)
         elif status == PhotoStatus.DELETE:
             self.deletes.add(path)
+
+    def add_images(self, paths: list[Path]) -> None:
+        """Insert newly arrived photos in filename order and read their ratings."""
+        for path in paths:
+            bisect.insort(self.images, path, key=lambda p: p.name)
+        self.load_ratings(paths)
+
+    def remove_images(self, paths: list[Path]) -> None:
+        """Forget photos that are gone from disk, along with their state."""
+        gone = set(paths)
+        self.images[:] = [p for p in self.images if p not in gone]
+        self.selected[:] = [p for p in self.selected if p not in gone]
+        self.keepers -= gone
+        self.deletes -= gone
+        for path in gone:
+            self.ratings.pop(path, None)
+            self.thumbnails.pop(path, None)
 
     def load_ratings(self, paths: list[Path]) -> None:
         """Read the star ratings of paths from their sidecars."""

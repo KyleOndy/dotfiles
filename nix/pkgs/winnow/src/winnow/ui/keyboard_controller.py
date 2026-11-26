@@ -313,10 +313,13 @@ class KeyboardController(QObject):
 
     def _single_last(self, _key: str) -> None:
         visible = self._session.filtered_images()
-        if visible:
-            self._strip.handle_thumbnail_click(
-                visible[-1], ctrl_pressed=False, shift_pressed=False
-            )
+        if not visible:
+            return
+        newest = self._window.newest
+        target = newest if newest in visible else visible[-1]
+        self._strip.handle_thumbnail_click(
+            target, ctrl_pressed=False, shift_pressed=False
+        )
 
     def _mark_single(self, status: PhotoStatus) -> None:
         path = self._viewing_area.focused_path()

@@ -480,6 +480,32 @@ class ThumbnailStrip(QWidget):
         scroll_area.setWidget(container)
         return scroll_area
 
+    def add_photos(self, paths: list[Path]) -> None:
+        """Add widgets for photos already inserted into session.images.
+
+        Every photo has a widget in the layout, hidden or not, so a photo's
+        layout index is its index in session.images. paths must be sorted
+        by name, so each insert lands after any earlier new photo.
+        """
+        for path in paths:
+            widget = self._create_thumbnail_widget_async(path)
+            self._widgets[path] = widget
+            self.container_layout.insertWidget(self.session.images.index(path), widget)
+        self._apply_filter()
+        self._update_selection_indicator()
+
+    def remove_photos(self, paths: list[Path]) -> None:
+        """Drop the widgets of photos removed from the session."""
+        for path in paths:
+            widget = self._widgets.pop(path, None)
+            if widget is not None:
+                self.container_layout.removeWidget(widget)
+                widget.deleteLater()
+        if self.last_clicked_path in paths:
+            self.last_clicked_path = None
+        self._apply_filter()
+        self._update_selection_indicator()
+
     def _apply_filter(self) -> list[Path]:
         """Show exactly the widgets the current filters let through.
 

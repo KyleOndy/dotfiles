@@ -10,6 +10,13 @@ from rejects. Built for batch culling JPEGs without the weight of a full DAM.
 winnow /path/to/photos
 ```
 
+winnow watches the directory, so it doubles as a viewer for a tethered
+shoot. A new JPEG joins the strip once it stops growing. On the newest
+photo, or with nothing on screen, each arrival is shown as it lands, at
+the current zoom. Anywhere else the view stays put, the status bar counts
+the arrivals, and `G` jumps to the newest and resumes following. A JPEG
+deleted from disk drops out of the strip.
+
 Marks are in-memory and ephemeral: no config files, no thumbnail cache.
 Star ratings are the one thing that persists. Each is written the moment
 you press the key, to an XMP sidecar named for the photo's stem
@@ -49,7 +56,7 @@ the current context; press `?` in the app for the full map.
 | v                 | visual mode: h/l grow a comparison span, Space/x/c mark it all, Enter commits, Esc cancels |
 | h/l/j/k, 1-9      | move or jump the focus ring in a comparison                                                |
 | Esc               | leave comparison for the focused photo                                                     |
-| gg / G            | first / last photo                                                                         |
+| gg / G            | first / newest photo; G also resumes following new arrivals                                |
 | tu / tk / td      | toggle unmarked / keepers / deletes in the strip                                           |
 | - / = / 0 / f     | zoom out / in / 100% / fit                                                                 |
 | Shift+h/j/k/l     | pan the view                                                                               |
@@ -72,10 +79,10 @@ cloud sync, video, printing. This is a culling tool, not a DAM.
 ## Structure
 
 `src/winnow/core/` is the logic below the widgets (scanner, session state,
-ratings sidecars, thumbnailer, LRU image cache, undo stack), unit-tested on
-its own. Only the scanner and ratings are free of Qt; the session,
-thumbnailer and image cache use PySide6's QtCore and QtGui (pixmaps, worker
-threads) but no widgets, and the undo stack imports the session. `src/winnow/ui/` is the Qt/PySide6 layer (main
+ratings sidecars, directory watcher, thumbnailer, LRU image cache, undo
+stack), unit-tested on its own. Only the scanner and ratings are free of
+Qt; the session, watcher, thumbnailer and image cache use PySide6's QtCore
+and QtGui (pixmaps, worker threads, file watching) but no widgets, and the undo stack imports the session. `src/winnow/ui/` is the Qt/PySide6 layer (main
 window, thumbnail strip, viewing area, image widget, keyboard controller)
 that drives it.
 

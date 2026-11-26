@@ -242,7 +242,7 @@ KEYMAP: tuple[Binding, ...] = (
         action="single_last",
         modes=SINGLE,
         group="Navigate",
-        help_text="Last photo",
+        help_text="Newest photo, then follow each new arrival",
         auto_repeat=False,
     ),
     # Selection / comparison

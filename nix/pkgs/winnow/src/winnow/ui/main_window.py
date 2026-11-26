@@ -22,6 +22,7 @@ from winnow.core.image_cache import ImageCache
 from winnow.core.scanner import scan_directory
 from winnow.core.session import Session
 from winnow.core.thumbnailer import Thumbnailer
+from winnow.core.watcher import DirectoryWatcher
 from winnow.ui.help_overlay import HelpOverlay
 from winnow.ui.keyboard_controller import KeyboardController
 from winnow.ui.keymap import Mode, legend_text, mode_style
@@ -101,6 +102,15 @@ class MainWindow(QMainWindow):
         self.keyboard.mode_changed.connect(self._on_mode_changed)
         self._on_mode_changed(self.keyboard.mode)
 
+        # Follow new arrivals: sitting on the newest photo (or on nothing)
+        # jumps to each one; anywhere else, they are counted until G.
+        self.newest: Path | None = images[-1] if images else None
+        self._unseen = 0
+        self.viewing_area.current_images_changed.connect(self._on_view_changed)
+        self.watcher = DirectoryWatcher(directory, images, parent=self)
+        self.watcher.photos_added.connect(self._on_photos_added)
+        self.watcher.photos_removed.connect(self._on_photos_removed)
+
         # Initialize image cache after the window is shown. Deferred via
         # QTimer so the window paints first.
         QTimer.singleShot(0, self._start_image_loading)
@@ -121,6 +131,15 @@ class MainWindow(QMainWindow):
         self.legend_label = QLabel()
         status_bar.addWidget(self.legend_label)
 
+        # Count of arrivals not yet looked at; hidden while following.
+        self.arrivals_label = QLabel()
+        self.arrivals_label.setStyleSheet(
+            "background-color: #FF9800; color: white; "
+            "font-weight: bold; border-radius: 4px; padding: 1px 6px;"
+        )
+        self.arrivals_label.hide()
+        status_bar.addPermanentWidget(self.arrivals_label)
+
         # Memory usage label (permanent widget on the right)
         self.memory_label = QLabel("Memory: 0 MB")
         status_bar.addPermanentWidget(self.memory_label)
@@ -139,6 +158,67 @@ class MainWindow(QMainWindow):
             "font-weight: bold; border-radius: 4px; padding: 1px 6px;"
         )
         self.viewing_area.set_mode_frame(mode)
+
+    def _is_following(self) -> bool:
+        """Whether the view tracks new arrivals: single view on the newest
+        photo, or nothing displayed at all."""
+        if self.keyboard.mode is not Mode.SINGLE:
+            return False
+        displayed = [w.path for w in self.viewing_area.image_widgets]
+        return not displayed or displayed == [self.newest]
+
+    def _on_photos_added(self, paths: list[Path]) -> None:
+        """Take in arrivals, then jump to the newest or count them."""
+        following = self._is_following()
+        self.session.add_images(paths)
+        self.thumbnail_strip.add_photos(paths)
+        self.newest = paths[-1]
+        if following and self.newest in self.session.filtered_images():
+            self.thumbnail_strip.handle_thumbnail_click(
+                self.newest, ctrl_pressed=False, shift_pressed=False
+            )
+        else:
+            self._unseen += len(paths)
+            self._refresh_arrivals()
+
+    def _on_photos_removed(self, paths: list[Path]) -> None:
+        """Forget photos deleted from disk and keep something on screen."""
+        gone = set(paths)
+        displayed = [w.path for w in self.viewing_area.image_widgets]
+        visible = self.session.filtered_images()
+        landing = None
+        if displayed and gone.issuperset(displayed) and displayed[0] in visible:
+            start = visible.index(displayed[0])
+            after = [p for p in visible[start:] if p not in gone]
+            before = [p for p in visible[:start] if p not in gone]
+            landing = after[0] if after else (before[-1] if before else None)
+
+        self.session.remove_images(paths)
+        self.thumbnail_strip.remove_photos(paths)
+        if self.newest in gone:
+            self.newest = self.session.images[-1] if self.session.images else None
+
+        kept = [p for p in displayed if p not in gone]
+        if kept == displayed:
+            return
+        if kept:
+            self.viewing_area.set_images(kept)
+        elif landing is not None:
+            self.thumbnail_strip.handle_thumbnail_click(
+                landing, ctrl_pressed=False, shift_pressed=False
+            )
+        else:
+            self.viewing_area.set_images([])
+
+    def _on_view_changed(self, paths: list) -> None:
+        """Reaching the newest photo clears the arrivals count."""
+        if self._unseen and paths == [self.newest]:
+            self._unseen = 0
+            self._refresh_arrivals()
+
+    def _refresh_arrivals(self) -> None:
+        self.arrivals_label.setText(f"{self._unseen} new · G")
+        self.arrivals_label.setVisible(self._unseen > 0)
 
     def _start_image_loading(self) -> None:
         """Create the bounded image cache once the window is visible.
@@ -241,8 +321,10 @@ class MainWindow(QMainWindow):
                 return
             apply_deletes = reply == QMessageBox.StandardButton.Yes
 
-        # Stop background image loading and wait for in-flight decodes to
-        # finish before any further teardown or file deletion below.
+        # Stop watching and background image loading, and wait for
+        # in-flight decodes to finish, before any further teardown or file
+        # deletion below.
+        self.watcher.stop()
         if self.session.image_cache is not None:
             self.session.image_cache.shutdown()
         self.thumbnailer.shutdown()
