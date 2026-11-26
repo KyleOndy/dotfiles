@@ -28,6 +28,14 @@ in
         key = "DB0E3C33491F91C9"; # pragma: allowlist secret
         signByDefault = false;
       };
+      ignores = [
+        # Claude Code appends this to the global ignore itself, and cannot
+        # once home-manager owns the file.
+        "**/.claude/settings.local.json"
+        # Bambu Studio CLI's slice summary, written to the working directory
+        # when --outputdir is not given.
+        "result.json"
+      ];
       settings = {
         alias = {
           # Sometimes I forget what I've configured. Show all currently configured
