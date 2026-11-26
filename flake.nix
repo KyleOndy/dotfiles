@@ -196,6 +196,20 @@
           });
         })
 
+        # pre-commit takes dotnet-sdk only for its dotnet tests, which nixpkgs
+        # disables. Hydra failed that dotnet on aarch64-darwin
+        # (hydra.nixos.org/build/354397700), and trex cannot build it: its
+        # sandboxProfile needs `sandbox = relaxed`.
+        # TODO: drop once cache.nixos.org serves nixos-26.05's dotnet-sdk for
+        # aarch64-darwin.
+        (final: prev: {
+          pre-commit =
+            if prev.stdenv.hostPlatform.isDarwin then
+              prev.pre-commit.override { dotnet-sdk = final.emptyDirectory; }
+            else
+              prev.pre-commit;
+        })
+
         # zsh-histdb loses history when several shells are open. Both bugs are
         # upstream at 90a6c10, the packaged revision, each with a fix that was
         # proposed and closed unmerged. af7c2ce moved writes to a per-shell
@@ -502,6 +516,9 @@
           pre-commit-check =
             inputs.pre-commit-hooks.lib.${system}.run {
               src = ./.;
+              # git-hooks defaults to its own nixpkgs import, without these
+              # overlays.
+              package = pkgs.pre-commit;
               hooks = {
                 ruff.enable = true;
                 ruff-format.enable = true;
