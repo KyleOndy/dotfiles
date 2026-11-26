@@ -14,6 +14,7 @@ from PySide6.QtGui import QPixmap
 from send2trash import send2trash
 
 from winnow.core.image_cache import ImageCache
+from winnow.core.ratings import read_rating, sidecar_path, write_rating
 
 # macOS network filesystem types, as statfs(2) reports them in f_fstypename.
 NETWORK_FILESYSTEMS = frozenset({"smbfs", "nfs", "afpfs", "webdav"})
@@ -76,11 +77,11 @@ class PhotoStatus(Enum):
 
 @dataclass
 class Session:
-    """All session state - nothing persists between runs.
+    """All session state. Only star ratings persist between runs.
 
     This is the central state management for the photo culling application.
     It tracks all photos in the directory, their status (keeper/delete/unmarked),
-    selection state, filter settings, and cached thumbnails.
+    star ratings, selection state, filter settings, and cached thumbnails.
     """
 
     directory: Path
@@ -89,6 +90,10 @@ class Session:
     # Photo status tracking
     keepers: set[Path] = field(default_factory=set)
     deletes: set[Path] = field(default_factory=set)
+
+    # Star ratings (1-5) mirrored from each photo's XMP sidecar. An unrated
+    # photo has no entry.
+    ratings: dict[Path, int] = field(default_factory=dict)
 
     # UI state
     selected: list[Path] = field(default_factory=list)
@@ -138,6 +143,37 @@ class Session:
             self.keepers.add(path)
         elif status == PhotoStatus.DELETE:
             self.deletes.add(path)
+
+    def load_ratings(self, paths: list[Path]) -> None:
+        """Read the star ratings of paths from their sidecars."""
+        for path in paths:
+            rating = read_rating(path)
+            if rating:
+                self.ratings[path] = rating
+            else:
+                self.ratings.pop(path, None)
+
+    def get_rating(self, path: Path) -> int:
+        """Return a photo's star rating, 0 when unrated."""
+        return self.ratings.get(path, 0)
+
+    def set_rating(self, path: Path, rating: int) -> None:
+        """Write a photo's star rating to its sidecar, then record it.
+
+        Args:
+            path: Path to the photo file.
+            rating: 1-5, or 0 to clear.
+
+        Raises:
+            OSError: If the sidecar cannot be written; the session keeps the
+                old rating, so the display never claims a rating the disk
+                does not hold.
+        """
+        write_rating(path, rating)
+        if rating:
+            self.ratings[path] = rating
+        else:
+            self.ratings.pop(path, None)
 
     def filtered_images(self) -> list[Path]:
         """Return images matching current filter settings.
@@ -189,14 +225,15 @@ class Session:
         return fs_type not in NETWORK_FILESYSTEMS
 
     def delete_marked_files(self) -> list[Path]:
-        """Delete all files marked for deletion, along with any RAW siblings.
+        """Delete all files marked for deletion, with RAW siblings and sidecars.
 
         Attempts to delete each file in the deletes set and, for each, any
-        sibling RAW file found by raw_siblings(). If a file cannot be deleted
-        (permission error, file not found, etc.), it is skipped and added to
-        the failed list. A JPEG that fails keeps its RAW siblings, which are
-        reported as failed too, so a surviving JPEG never loses its RAW. The
-        session state is not modified.
+        sibling RAW file found by raw_siblings() and its rating sidecar. If a
+        file cannot be deleted (permission error, file not found, etc.), it
+        is skipped and added to the failed list. A JPEG that fails keeps its
+        RAW siblings and sidecar, which are reported as failed too, so a
+        surviving JPEG never loses its RAW. The session state is not
+        modified.
 
         Where uses_trash() holds, files are sent to the Trash (recoverable
         from Finder), since that's the platform's native expectation.
@@ -209,6 +246,8 @@ class Session:
         failed = []
         for path in self.deletes:
             siblings = raw_siblings(path)
+            if sidecar_path(path).exists():
+                siblings.append(sidecar_path(path))
             for target in (path, *siblings):
                 try:
                     if trash:
@@ -229,6 +268,10 @@ class Session:
             Total number of existing RAW siblings across all marked deletes.
         """
         return sum(len(raw_siblings(path)) for path in self.deletes)
+
+    def count_sidecar_deletes(self) -> int:
+        """Count rating sidecars that will be deleted alongside marked photos."""
+        return sum(sidecar_path(path).exists() for path in self.deletes)
 
     def get_full_image(self, path: Path) -> QPixmap | None:
         """Get full-resolution image from cache.

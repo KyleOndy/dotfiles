@@ -26,8 +26,8 @@ from winnow.core.thumbnailer import Thumbnailer
 class ThumbnailWidget(QLabel):
     """Widget displaying a single thumbnail with status-colored border.
 
-    Displays a QPixmap thumbnail with a color-coded border indicating the photo's
-    status and selection state:
+    Displays a QPixmap thumbnail with the photo's stars once rated, and a
+    color-coded border indicating the photo's status and selection state:
     - Blue (3px): Selected photo (highest priority)
     - Green (2px): Marked as keeper
     - Red (2px): Marked for deletion
@@ -57,6 +57,15 @@ class ThumbnailWidget(QLabel):
 
         # Set fixed size to match pixmap for consistent layout
         self.setFixedSize(pixmap.size())
+
+        # Star rating in the bottom-left corner, hidden while unrated. Its
+        # own stylesheet overrides the border the parent's unscoped sheet
+        # would otherwise cascade onto it.
+        self.stars = QLabel(self)
+        self.stars.setStyleSheet(
+            "border: none; background-color: rgba(0, 0, 0, 150); "
+            "color: #FFD54F; padding: 0px 3px; border-radius: 3px;"
+        )
 
         # Apply initial border styling
         self.update_appearance()
@@ -135,6 +144,12 @@ class ThumbnailWidget(QLabel):
             style = f"border: {border};"
 
         self.setStyleSheet(style)
+
+        rating = self.session.get_rating(self.path)
+        self.stars.setText("★" * rating)
+        self.stars.adjustSize()
+        self.stars.move(8, self.height() - self.stars.height() - 8)
+        self.stars.setVisible(rating > 0)
 
         # Apply shadow effect if needed
         if shadow_color:

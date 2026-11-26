@@ -149,6 +149,16 @@ KEYMAP: tuple[Binding, ...] = (
         help_text="Clear focused tile's mark",
         auto_repeat=False,
     ),
+    Binding(
+        keys=tuple(str(n) for n in range(1, 6)),
+        label="1-5",
+        action="rate",
+        modes=SINGLE,
+        group="Mark",
+        help_text="Rate 1-5 stars; the same number again clears it",
+        legend="1-5 rate",
+        auto_repeat=False,
+    ),
     # Navigation
     Binding(
         keys=("H", "Left"),

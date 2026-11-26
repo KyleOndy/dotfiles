@@ -25,7 +25,7 @@ from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 
 from winnow.core.session import PhotoStatus
-from winnow.core.undo import MarkOp, UndoStack
+from winnow.core.undo import MarkOp, RatingOp, UndoStack
 from winnow.ui.keymap import Mode, auto_repeat_for, build_lookup, unique_key_strings
 
 if TYPE_CHECKING:
@@ -79,6 +79,7 @@ class KeyboardController(QObject):
             "single_clear": self._single_clear,
             "single_first": self._single_first,
             "single_last": self._single_last,
+            "rate": self._rate,
             "compare_focus_left": self._compare_focus_left,
             "compare_focus_right": self._compare_focus_right,
             "compare_focus_down": self._compare_focus_down,
@@ -340,6 +341,32 @@ class KeyboardController(QObject):
             return
         self._perform_mark([path], PhotoStatus.UNMARKED, transition=lambda: None)
 
+    def _rate(self, key: str) -> None:
+        """Rate the displayed photo; its current rating's key clears it."""
+        path = self._viewing_area.focused_path()
+        if path is None:
+            return
+        old = self._session.get_rating(path)
+        new = 0 if int(key) == old else int(key)
+        if self._apply_rating(path, new):
+            self.undo_stack.push(RatingOp(path=path, old_rating=old, new_rating=new))
+
+    def _apply_rating(self, path: Path, rating: int) -> bool:
+        """Write a rating and refresh every view of it.
+
+        Returns:
+            False if the sidecar could not be written; the session and the
+            display keep the old rating.
+        """
+        try:
+            self._session.set_rating(path, rating)
+        except OSError as e:
+            self._flash(f"Rating not saved: {e}")
+            return False
+        self._strip.refresh_thumbnail_border(path)
+        self._refresh_overlays()
+        return True
+
     # -- Comparison view ---------------------------------------------------
 
     def _compare_focus_left(self, _key: str) -> None:
@@ -574,6 +601,10 @@ class KeyboardController(QObject):
         if op is None:
             self._flash("Nothing to undo")
             return
+        if isinstance(op, RatingOp):
+            if not self._restore_rating(op.path, op.old_rating):
+                self.undo_stack.redo()
+            return
         for path, old_status, _new_status in op.marks:
             self._session.set_status(path, old_status)
         self._restore_view(list(op.selection_before), op.focus_before, op)
@@ -583,9 +614,29 @@ class KeyboardController(QObject):
         if op is None:
             self._flash("Nothing to redo")
             return
+        if isinstance(op, RatingOp):
+            if not self._restore_rating(op.path, op.new_rating):
+                self.undo_stack.undo()
+            return
         for path, _old_status, new_status in op.marks:
             self._session.set_status(path, new_status)
         self._restore_view(list(op.selection_after), op.focus_after, op)
+
+    def _restore_rating(self, path: Path, rating: int) -> bool:
+        """Apply an undone or redone rating and bring its photo into view.
+
+        Returns:
+            False if the sidecar could not be written, so the caller can
+            put the operation back where it was on the stack.
+        """
+        if not self._apply_rating(path, rating):
+            return False
+        displayed = [w.path for w in self._viewing_area.image_widgets]
+        if path not in displayed and path in self._session.filtered_images():
+            self._strip.handle_thumbnail_click(
+                path, ctrl_pressed=False, shift_pressed=False
+            )
+        return True
 
     def _restore_view(self, selection: list[Path], focus: int, op: MarkOp) -> None:
         """Rebuild the view and strip from an undo/redo snapshot."""

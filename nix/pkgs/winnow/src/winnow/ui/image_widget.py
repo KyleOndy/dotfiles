@@ -957,8 +957,9 @@ class StatusOverlay(QWidget):
     """Semi-transparent overlay widget with status marking buttons.
 
     Displays three buttons (keep, reject, clear) in the top-left corner
-    of the image for quick status marking. The active button is highlighted
-    with a colored background.
+    of the image for quick status marking, followed by the photo's stars
+    once it is rated. The active button is highlighted with a colored
+    background.
 
     The overlay never mutates the session itself: buttons emit mark_requested
     and the keyboard controller applies the mark, so overlay clicks and key
@@ -1013,9 +1014,14 @@ class StatusOverlay(QWidget):
         self.btn_clear.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.btn_clear.clicked.connect(self.clear_status)
 
+        # Star rating; update_appearance hides it while the photo is unrated.
+        self.rating_label = QLabel()
+        self.rating_label.setStyleSheet("color: #FFD54F; font-size: 18px;")
+
         layout.addWidget(self.btn_keeper)
         layout.addWidget(self.btn_delete)
         layout.addWidget(self.btn_clear)
+        layout.addWidget(self.rating_label)
 
         # Set fixed size for the overlay to ensure background renders correctly
         self.setFixedSize(110, 40)
@@ -1052,13 +1058,19 @@ class StatusOverlay(QWidget):
         self.mark_requested.emit(PhotoStatus.UNMARKED)
 
     def update_appearance(self) -> None:
-        """Update button appearance based on current photo status.
+        """Update button appearance and stars from the photo's session state.
 
         Highlights the active button with a colored background:
         - Keeper: green (#4CAF50)
         - Delete: red (#F44336)
         - Unmarked: default white
         """
+        rating = self.session.get_rating(self.path)
+        self.rating_label.setText("★" * rating)
+        self.rating_label.setVisible(rating > 0)
+        extra = self.rating_label.sizeHint().width() + 5 if rating else 0
+        self.setFixedSize(110 + extra, 40)
+
         status = self.session.get_status(self.path)
 
         # Default button style (white background)

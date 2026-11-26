@@ -3,18 +3,24 @@
 **winnow:** _verb_, to separate the good from the chaff
 
 Fast photo viewer for culling. Compare multiple photos side-by-side
-with synchronized zoom and pan. Rate, filter, and quickly separate keepers
+with synchronized zoom and pan. Star, filter, and quickly separate keepers
 from rejects. Built for batch culling JPEGs without the weight of a full DAM.
 
 ```
 winnow /path/to/photos
 ```
 
-State is entirely in-memory and ephemeral: no config files, no thumbnail
-cache, nothing persisted between runs. Deletion is two-phase: mark in-app
-(undoable), confirm and delete on quit, so a stray keystroke can't lose a
-whole cull pass. Deleting a JPEG also deletes its `.RAF` sibling (same stem,
-either case), and the quit dialog counts those.
+Marks are in-memory and ephemeral: no config files, no thumbnail cache.
+Star ratings are the one thing that persists. Each is written the moment
+you press the key, to an XMP sidecar named for the photo's stem
+(`DSCF1234.xmp`, holding `xmp:Rating`), so it also covers the `.RAF` that
+lands beside the JPEG later. winnow owns these sidecars outright: it
+rewrites the whole file and removes it when a rating is cleared.
+
+Deletion is two-phase: mark in-app (undoable), confirm and delete on quit,
+so a stray keystroke can't lose a whole cull pass. Deleting a JPEG also
+deletes its `.RAF` sibling (same stem, either case) and its sidecar, and the
+quit dialog counts those.
 
 On macOS, deleted files go to the Trash, except on a network volume (SMB,
 NFS, AFP, WebDAV), where send2trash cannot reach a Trash and files are
@@ -38,6 +44,7 @@ the current context; press `?` in the app for the full map.
 | Space             | mark keeper and advance                                                                    |
 | x                 | mark delete and advance                                                                    |
 | c                 | clear mark                                                                                 |
+| 1-5               | star rating, in single view; the same number again clears it                               |
 | u / Ctrl+r        | undo / redo a mark                                                                         |
 | v                 | visual mode: h/l grow a comparison span, Space/x/c mark it all, Enter commits, Esc cancels |
 | h/l/j/k, 1-9      | move or jump the focus ring in a comparison                                                |
@@ -58,15 +65,15 @@ collapses back to single view.
 
 ## Non-goals
 
-Persistent state, thumbnail caching to disk, RAW support, editing,
-metadata beyond keeper/delete, catalogs, export, cloud sync, video,
-printing. This is a culling tool, not a DAM.
+Persistent state beyond star ratings, thumbnail caching to disk, RAW
+support, editing, metadata beyond keeper/delete and stars, catalogs, export,
+cloud sync, video, printing. This is a culling tool, not a DAM.
 
 ## Structure
 
 `src/winnow/core/` is the logic below the widgets (scanner, session state,
-thumbnailer, LRU image cache, undo stack), unit-tested on its
-own. Only the scanner is free of Qt; the session,
+ratings sidecars, thumbnailer, LRU image cache, undo stack), unit-tested on
+its own. Only the scanner and ratings are free of Qt; the session,
 thumbnailer and image cache use PySide6's QtCore and QtGui (pixmaps, worker
 threads) but no widgets, and the undo stack imports the session. `src/winnow/ui/` is the Qt/PySide6 layer (main
 window, thumbnail strip, viewing area, image widget, keyboard controller)

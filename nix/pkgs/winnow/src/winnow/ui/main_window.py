@@ -58,6 +58,7 @@ class MainWindow(QMainWindow):
         # Scan directory and initialize session
         images = scan_directory(directory)
         self.session = Session(directory=directory, images=images)
+        self.session.load_ratings(images)
 
         # Create thumbnailer for generating thumbnails
         self.thumbnailer = Thumbnailer()
@@ -204,13 +205,20 @@ class MainWindow(QMainWindow):
         keeper_count = len(self.session.keepers)
         delete_count = self.session.count_deletes()
         raw_count = self.session.count_raw_deletes()
+        sidecar_count = self.session.count_sidecar_deletes()
 
         apply_deletes = True
         if keeper_count > 0 or delete_count > 0:
-            delete_text = (
-                f"{delete_count} deletes (+{raw_count} RAW)"
-                if raw_count > 0
-                else f"{delete_count} deletes"
+            extras = [
+                text
+                for count, text in (
+                    (raw_count, f"+{raw_count} RAW"),
+                    (sidecar_count, f"+{sidecar_count} ratings"),
+                )
+                if count > 0
+            ]
+            delete_text = f"{delete_count} deletes" + (
+                f" ({', '.join(extras)})" if extras else ""
             )
             delete_action = (
                 "moves the marked photos to the Trash"

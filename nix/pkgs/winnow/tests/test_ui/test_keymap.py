@@ -48,7 +48,7 @@ def test_unique_key_strings_have_no_duplicates():
 def test_single_mode_legend():
     """The single-view legend leads with the marking rhythm."""
     assert legend_text(Mode.SINGLE) == (
-        "Space keep · x reject · h/l move · v compare · u undo · ? keys"
+        "Space keep · x reject · 1-5 rate · h/l move · v compare · u undo · ? keys"
     )
 
 
@@ -91,14 +91,17 @@ def test_marks_do_not_auto_repeat_but_navigation_does():
     assert auto_repeat_for("L") is True
 
 
-def test_digits_bound_only_in_compare_mode():
-    """1-9 jump tiles in compare and stay free elsewhere."""
+def test_digits_jump_tiles_in_compare_and_rate_in_single():
+    """1-9 jump tiles in compare, 1-5 rate in single view, none in visual."""
     lookup = build_lookup()
 
     for n in range(1, 10):
-        assert (Mode.COMPARE, str(n)) in lookup
-        assert (Mode.SINGLE, str(n)) not in lookup
+        assert lookup[(Mode.COMPARE, str(n))].action == "focus_tile"
         assert (Mode.VISUAL, str(n)) not in lookup
+        if n <= 5:
+            assert lookup[(Mode.SINGLE, str(n))].action == "rate"
+        else:
+            assert (Mode.SINGLE, str(n)) not in lookup
 
 
 def test_mode_style_labels():

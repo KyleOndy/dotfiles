@@ -20,6 +20,7 @@ from PySide6.QtCore import QCoreApplication, QEvent, QPoint, Qt
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QApplication, QMessageBox
 
+from winnow.core.ratings import read_rating, sidecar_path, write_rating
 from winnow.core.session import PhotoStatus, Session
 from winnow.ui.keymap import KEYMAP, Mode, legend_text, unique_key_strings
 from winnow.ui.main_window import MainWindow
@@ -258,10 +259,14 @@ class TestCompareFocusKeys:
         press(qtbot, win, Qt.Key_K)
         assert win.viewing_area.focused_index == 1
 
-    def test_digits_do_nothing_in_single_view(self, win_single, qtbot, photos):
+    def test_digits_rate_rather_than_move_in_single_view(
+        self, win_single, qtbot, photos
+    ):
         press(qtbot, win_single, Qt.Key_2)
+        press(qtbot, win_single, Qt.Key_9)
 
         assert displayed(win_single) == [photos[0]]
+        assert win_single.session.get_rating(photos[0]) == 2
 
 
 # ---------------------------------------------------------------------------
@@ -1206,3 +1211,97 @@ class TestFocusHygiene:
         assert overlay.btn_keeper.focusPolicy() == Qt.FocusPolicy.NoFocus
         assert overlay.btn_delete.focusPolicy() == Qt.FocusPolicy.NoFocus
         assert overlay.btn_clear.focusPolicy() == Qt.FocusPolicy.NoFocus
+
+
+# ---------------------------------------------------------------------------
+# Star ratings
+# ---------------------------------------------------------------------------
+
+
+class TestRatingKeys:
+    def test_digit_rates_without_advancing(self, win_single, qtbot, photos):
+        press(qtbot, win_single, Qt.Key_3)
+
+        assert win_single.session.get_rating(photos[0]) == 3
+        assert read_rating(photos[0]) == 3
+        assert displayed(win_single) == [photos[0]]
+
+    def test_same_digit_again_clears(self, win_single, qtbot, photos):
+        press(qtbot, win_single, Qt.Key_3)
+        press(qtbot, win_single, Qt.Key_3)
+
+        assert win_single.session.get_rating(photos[0]) == 0
+        assert not sidecar_path(photos[0]).exists()
+
+    def test_other_digit_replaces(self, win_single, qtbot, photos):
+        press(qtbot, win_single, Qt.Key_3)
+        press(qtbot, win_single, Qt.Key_5)
+
+        assert read_rating(photos[0]) == 5
+
+    def test_rating_shows_on_overlay_and_thumbnail(self, win_single, qtbot, photos):
+        press(qtbot, win_single, Qt.Key_4)
+
+        overlay = win_single.viewing_area.image_widgets[0].overlay
+        thumb = win_single.thumbnail_strip._widgets[photos[0]]
+        assert overlay.rating_label.text() == "★★★★"
+        assert not overlay.rating_label.isHidden()
+        assert thumb.stars.text() == "★★★★"
+        assert not thumb.stars.isHidden()
+
+    def test_unrated_photo_shows_no_stars(self, win_single, photos):
+        overlay = win_single.viewing_area.image_widgets[0].overlay
+
+        assert overlay.rating_label.isHidden()
+        assert win_single.thumbnail_strip._widgets[photos[0]].stars.isHidden()
+
+    def test_undo_and_redo_rewrite_the_sidecar(self, win_single, qtbot, photos):
+        press(qtbot, win_single, Qt.Key_2)
+        press(qtbot, win_single, Qt.Key_4)
+
+        press(qtbot, win_single, Qt.Key_U)
+        assert read_rating(photos[0]) == 2
+
+        press(qtbot, win_single, Qt.Key_U)
+        assert not sidecar_path(photos[0]).exists()
+
+        press(qtbot, win_single, Qt.Key_R, Qt.KeyboardModifier.ControlModifier)
+        assert read_rating(photos[0]) == 2
+
+    def test_undo_brings_the_rated_photo_back_into_view(
+        self, win_single, qtbot, photos
+    ):
+        press(qtbot, win_single, Qt.Key_5)
+        press(qtbot, win_single, Qt.Key_L)
+
+        press(qtbot, win_single, Qt.Key_U)
+
+        assert displayed(win_single) == [photos[0]]
+        assert win_single.session.get_rating(photos[0]) == 0
+
+    def test_failed_write_flashes_and_keeps_old_rating(
+        self, win_single, qtbot, photos, monkeypatch
+    ):
+        def refuse(path, rating):
+            raise PermissionError("read-only")
+
+        monkeypatch.setattr("winnow.core.session.write_rating", refuse)
+
+        press(qtbot, win_single, Qt.Key_3)
+
+        assert win_single.session.get_rating(photos[0]) == 0
+        assert "Rating not saved" in win_single.statusBar().currentMessage()
+        assert not win_single.keyboard.undo_stack.can_undo()
+
+    def test_digits_focus_tiles_in_comparison(self, win_compare, qtbot, photos):
+        press(qtbot, win_compare, Qt.Key_2)
+
+        assert win_compare.viewing_area.focused_index == 1
+        assert win_compare.session.ratings == {}
+
+    def test_existing_sidecars_load_at_startup(self, photo_dir, photos, qapp):
+        write_rating(photos[1], 5)
+
+        window = MainWindow(photo_dir)
+
+        assert window.session.get_rating(photos[1]) == 5
