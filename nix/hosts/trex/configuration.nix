@@ -248,7 +248,6 @@ in
       "google-chrome" # for Claude in Chrome; updates itself, nixpkgs' read-only copy can't
       "karabiner-elements" # applies the Kensington trackball remapping, see home.nix
       "shottr" # screenshot tool the trackball buttons trigger
-      "xnviewmp" # photo browser with star ratings for culling a shoot
     ];
     taps = [ ];
     brews = [ ];
