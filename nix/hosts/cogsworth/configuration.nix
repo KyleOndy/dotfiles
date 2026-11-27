@@ -485,10 +485,16 @@ in
   };
 
   # ALSA audio chain for the MAX98357A amplifier and the ICS-43434 mic.
-  # speaker_dmix (dmix) -> hw:0,1 allows multiple processes to share the
-  # hardware PCM simultaneously (the amp-keepalive silence stream and any
-  # on-demand playback from the backend coexist without "device busy" errors).
-  # softvol wraps the dmix and exposes a "SpeakerVol" mixer control (0-100%).
+  # speaker_dmix (dmix) -> hw:cogsworthaudio,1 allows multiple processes to
+  # share the hardware PCM simultaneously (the amp-keepalive silence stream and
+  # any on-demand playback from the backend coexist without "device busy"
+  # errors). softvol wraps the dmix and exposes a "SpeakerVol" mixer control
+  # (0-100%).
+  #
+  # The PCMs name the card because its index is not stable: the I2S card and
+  # the two vc4 HDMI cards probe in either order, and when HDMI comes first,
+  # card 0 has no device 1. A softvol control can live on any card, so those
+  # stay on card 0, where the backend's `amixer -c 0` looks for them.
   #
   # Both directions are pinned to 48 kHz because the device tree hangs the
   # amp and the mic off one &i2s controller, which has a single clock. When
@@ -502,7 +508,7 @@ in
         type dmix
         ipc_key 1024
         slave {
-            pcm "hw:0,1"
+            pcm "hw:cogsworthaudio,1"
             rate 48000
             format S16_LE
             channels 2
@@ -550,7 +556,7 @@ in
     pcm.mic {
         type plug
         slave {
-            pcm "hw:0,0"
+            pcm "hw:cogsworthaudio,0"
             rate 48000
         }
     }
