@@ -6,7 +6,7 @@ Currently a placeholder, will be extended to show scrollable thumbnails with sel
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QCoreApplication, QEvent, Qt, Signal
 from PySide6.QtGui import QColor, QMouseEvent, QPixmap
 from PySide6.QtWidgets import (
     QGraphicsDropShadowEffect,
@@ -341,6 +341,9 @@ class ThumbnailStrip(QWidget):
         """
         widget = self._widgets.get(path)
         if widget is not None and not widget.isHidden():
+            # A widget inserted or unhidden since the last event loop pass
+            # has no geometry yet, and the scroll range is stale.
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest)
             self.scroll_area.ensureWidgetVisible(widget)
 
     def _restyle(self, paths: set[Path]) -> None:

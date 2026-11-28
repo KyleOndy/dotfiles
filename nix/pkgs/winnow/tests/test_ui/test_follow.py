@@ -66,6 +66,18 @@ def test_on_newest_photo_jumps_to_arrival(win):
     assert win.arrivals_label.isHidden()
 
 
+def test_arrival_scrolls_the_strip_to_the_end(win):
+    win.resize(400, 600)
+    show(win, "DSCF0003.JPG")
+
+    for n in range(4, 20):
+        arrive(win, f"DSCF{n:04d}.JPG")
+
+    bar = win.thumbnail_strip.scroll_area.horizontalScrollBar()
+    assert bar.maximum() > 0
+    assert bar.value() == bar.maximum()
+
+
 def test_follow_continues_across_arrivals(win):
     show(win, "DSCF0003.JPG")
 
