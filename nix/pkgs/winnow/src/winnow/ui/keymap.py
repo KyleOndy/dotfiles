@@ -328,6 +328,25 @@ KEYMAP: tuple[Binding, ...] = (
         group="Zoom",
         help_text="Zoom to fit",
     ),
+    # View
+    Binding(
+        keys=("O",),
+        label="o",
+        action="lights_out",
+        modes=SINGLE,
+        group="View",
+        help_text="Lights out: only the photo, on black",
+        auto_repeat=False,
+    ),
+    Binding(
+        keys=("Shift+F",),
+        label="F",
+        action="full_screen",
+        modes=ALL_MODES,
+        group="View",
+        help_text="Toggle full screen",
+        auto_repeat=False,
+    ),
     # Pan
     Binding(
         keys=("Shift+H",),

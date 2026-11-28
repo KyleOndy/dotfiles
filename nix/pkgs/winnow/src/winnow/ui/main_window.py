@@ -55,6 +55,7 @@ class MainWindow(QMainWindow):
         super().__init__()
 
         self.max_memory_mb = max_memory_mb
+        self.lights_out = False
 
         # Scan directory and initialize session
         images = scan_directory(directory)
@@ -150,6 +151,9 @@ class MainWindow(QMainWindow):
         Args:
             mode: The mode to reflect in the UI.
         """
+        # Lights-out is single view only, and stays off after a comparison.
+        if mode is not Mode.SINGLE and self.lights_out:
+            self.set_lights_out(False)
         self.legend_label.setText(legend_text(mode))
         style = mode_style(mode)
         self.mode_badge.setText(f" {style.label} ")
@@ -158,6 +162,40 @@ class MainWindow(QMainWindow):
             "font-weight: bold; border-radius: 4px; padding: 1px 6px;"
         )
         self.viewing_area.set_mode_frame(mode)
+
+    def set_lights_out(self, on: bool) -> None:
+        """Show only the photo, on black: no strip, status bar or overlays.
+
+        Args:
+            on: True for lights-out, False for the normal view.
+        """
+        self.lights_out = on
+        self.thumbnail_strip.setVisible(not on)
+        self.statusBar().setVisible(not on)
+        self.viewing_area.set_lights_out(on)
+        if not on and self.session.selected:
+            # Arrivals may have joined the strip while it was hidden.
+            self.thumbnail_strip.scroll_to_path(self.session.selected[0])
+
+    def toggle_full_screen(self) -> None:
+        if self.isFullScreen():
+            self.showNormal()
+        else:
+            self.showFullScreen()
+
+    def start_tethered(self) -> None:
+        """Show the window full screen in lights-out, on the newest photo."""
+        self.set_lights_out(True)
+        self.showFullScreen()
+        # Queued behind _start_image_loading, so the photo decodes on the
+        # cache's workers rather than synchronously on the UI thread.
+        QTimer.singleShot(0, self._show_newest)
+
+    def _show_newest(self) -> None:
+        if self.newest is not None:
+            self.thumbnail_strip.handle_thumbnail_click(
+                self.newest, ctrl_pressed=False, shift_pressed=False
+            )
 
     def _is_following(self) -> bool:
         """Whether the view tracks new arrivals: single view on the newest

@@ -108,10 +108,23 @@ def main() -> int:
         help="Maximum memory (MB) for the full-resolution image cache "
         "(default: 50%% of physical RAM)",
     )
+    parser.add_argument(
+        "--tether",
+        action="store_true",
+        help="Start full screen in lights-out on the newest photo, creating "
+        "the directory if it does not exist yet",
+    )
 
     args = parser.parse_args()
 
     directory = Path(args.directory)
+
+    if args.tether:
+        try:
+            directory.mkdir(parents=True, exist_ok=True)
+        except OSError as e:
+            print(f"Error: {e}", file=sys.stderr)
+            return 1
 
     if not directory.exists():
         print(f"Error: Directory does not exist: {directory}", file=sys.stderr)
@@ -137,7 +150,10 @@ def main() -> int:
     except OSError as e:
         print(f"Error: {e}", file=sys.stderr)
         return 1
-    window.show()
+    if args.tether:
+        window.start_tethered()
+    else:
+        window.show()
 
     return app.exec()
 

@@ -49,10 +49,14 @@ class _FakeWindow:
     def __init__(self, directory, max_memory_mb=8192.0):
         self.directory = directory
         self.max_memory_mb = max_memory_mb
+        self.tethered = False
         _FakeWindow.last_instance = self
 
     def show(self):
         pass
+
+    def start_tethered(self):
+        self.tethered = True
 
 
 class _FakeApp:
@@ -109,6 +113,29 @@ def test_main_default_max_memory(monkeypatch, tmp_path):
     main()
 
     assert _FakeWindow.last_instance.max_memory_mb == expected_default
+
+
+def test_tether_creates_a_missing_directory(monkeypatch, tmp_path):
+    """--tether makes the day's folder before the first shot lands in it."""
+    import winnow.app as app_module
+
+    day = tmp_path / "2026" / "2026_11_28"
+    monkeypatch.setattr(app_module, "MainWindow", _FakeWindow)
+    monkeypatch.setattr(app_module, "QApplication", _FakeApp)
+    monkeypatch.setattr(sys, "argv", ["winnow", "--tether", str(day)])
+
+    assert main() == 0
+    assert day.is_dir()
+    assert _FakeWindow.last_instance.tethered
+
+
+def test_tether_on_a_file_returns_1(monkeypatch, capsys, tmp_path):
+    a_file = tmp_path / "not_a_directory.jpg"
+    a_file.touch()
+    monkeypatch.setattr(sys, "argv", ["winnow", "--tether", str(a_file)])
+
+    assert main() == 1
+    assert "Error" in capsys.readouterr().err
 
 
 def test_main_version_exits_cleanly(monkeypatch, capsys):

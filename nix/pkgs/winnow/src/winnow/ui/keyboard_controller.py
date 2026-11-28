@@ -101,6 +101,8 @@ class KeyboardController(QObject):
             "zoom_out": self._zoom_out,
             "zoom_100": self._zoom_100,
             "zoom_fit": self._zoom_fit,
+            "lights_out": self._lights_out,
+            "full_screen": self._full_screen,
             "pan_left": self._pan_left,
             "pan_right": self._pan_right,
             "pan_down": self._pan_down,
@@ -663,6 +665,12 @@ class KeyboardController(QObject):
     def _on_help_dismissed(self) -> None:
         """The overlay was closed by mouse; drop the key suppression."""
         self._help_visible = False
+
+    def _lights_out(self, _key: str) -> None:
+        self._window.set_lights_out(not self._window.lights_out)
+
+    def _full_screen(self, _key: str) -> None:
+        self._window.toggle_full_screen()
 
     def _quit(self, _key: str) -> None:
         self._window.close()

@@ -1,4 +1,4 @@
-"""Tests for following photos as they arrive in the watched directory."""
+"""Tests for tethered viewing: following arrivals, lights-out, full screen."""
 
 import pytest
 from PIL import Image
@@ -236,3 +236,117 @@ def test_real_arrival_is_followed(shoot_dir, qtbot, monkeypatch):
 
     qtbot.waitUntil(lambda: displayed(window) == [new], timeout=5000)
     window.close()
+
+
+def chrome_hidden(window):
+    return (
+        window.thumbnail_strip.isHidden()
+        and window.statusBar().isHidden()
+        and window.viewing_area.zoom_overlay.isHidden()
+        and all(w.overlay.isHidden() for w in window.viewing_area.image_widgets)
+    )
+
+
+def test_o_shows_only_the_photo_on_black(win, qtbot):
+    photo = show(win, "DSCF0002.JPG")
+
+    press(qtbot, win, Qt.Key_O)
+
+    assert win.lights_out
+    assert chrome_hidden(win)
+    assert displayed(win) == [photo]
+    assert "black" in win.viewing_area.styleSheet()
+
+
+def test_o_again_restores_the_chrome(win, qtbot):
+    show(win, "DSCF0002.JPG")
+
+    press(qtbot, win, Qt.Key_O)
+    press(qtbot, win, Qt.Key_O)
+
+    assert not win.lights_out
+    assert win.thumbnail_strip.isVisible()
+    assert win.statusBar().isVisible()
+    assert win.viewing_area.zoom_overlay.isVisible()
+    assert not any(w.overlay.isHidden() for w in win.viewing_area.image_widgets)
+    assert "black" not in win.viewing_area.styleSheet()
+
+
+def test_navigation_stays_lights_out(win, qtbot):
+    show(win, "DSCF0001.JPG")
+    press(qtbot, win, Qt.Key_O)
+
+    press(qtbot, win, Qt.Key_L)
+
+    assert displayed(win) == [win.session.directory / "DSCF0002.JPG"]
+    assert chrome_hidden(win)
+
+
+def test_empty_view_is_plain_black(win, qtbot):
+    press(qtbot, win, Qt.Key_O)
+
+    assert win.viewing_area.empty_label.isHidden()
+
+
+def test_visual_mode_turns_lights_out_off_for_good(win, qtbot):
+    show(win, "DSCF0001.JPG")
+    press(qtbot, win, Qt.Key_O)
+
+    press(qtbot, win, Qt.Key_V)
+    assert not win.lights_out
+    press(qtbot, win, Qt.Key_Escape)
+
+    assert not win.lights_out
+    assert win.thumbnail_strip.isVisible()
+
+
+def test_o_in_a_comparison_does_nothing(win, qtbot):
+    show(win, "DSCF0001.JPG")
+    win.thumbnail_strip.handle_thumbnail_click(
+        win.session.directory / "DSCF0002.JPG", ctrl_pressed=True, shift_pressed=False
+    )
+
+    press(qtbot, win, Qt.Key_O)
+
+    assert not win.lights_out
+    assert win.thumbnail_strip.isVisible()
+
+
+def test_shift_f_toggles_full_screen(win, qtbot):
+    press(qtbot, win, Qt.Key_F, Qt.KeyboardModifier.ShiftModifier)
+    assert win.isFullScreen()
+
+    press(qtbot, win, Qt.Key_F, Qt.KeyboardModifier.ShiftModifier)
+    assert not win.isFullScreen()
+
+
+def test_strip_catches_up_on_arrivals_after_lights_out(win, qtbot):
+    win.resize(400, 600)
+    show(win, "DSCF0003.JPG")
+    press(qtbot, win, Qt.Key_O)
+    for n in range(4, 20):
+        arrive(win, f"DSCF{n:04d}.JPG")
+
+    press(qtbot, win, Qt.Key_O)
+
+    bar = win.thumbnail_strip.scroll_area.horizontalScrollBar()
+    assert bar.maximum() > 0
+    assert bar.value() == bar.maximum()
+
+
+def test_start_tethered_opens_full_screen_on_the_newest(shoot_dir, qtbot, monkeypatch):
+    monkeypatch.setattr(MainWindow, "_start_image_loading", lambda self: None)
+    window = MainWindow(shoot_dir)
+    window.watcher.stop()
+    try:
+        window.start_tethered()
+
+        qtbot.waitUntil(lambda: displayed(window) == [shoot_dir / "DSCF0003.JPG"])
+        assert window.isFullScreen()
+        assert window.lights_out
+        assert chrome_hidden(window)
+    finally:
+        window.close()
+        window.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        QCoreApplication.processEvents()

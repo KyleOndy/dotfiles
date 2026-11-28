@@ -380,6 +380,8 @@ class ViewingArea(QWidget):
         self.image_widgets: list[ImageWidget] = []
         self.sync_controller = SynchronizedViewController()
         self.focused_index: int = 0
+        self.lights_out = False
+        self._frame_color = "transparent"
 
         # Reserve constant room for the mode frame (see set_mode_frame) so
         # toggling it never reflows the grid, and enable stylesheet
@@ -414,8 +416,34 @@ class ViewingArea(QWidget):
         Args:
             mode: The mode to reflect in the frame color.
         """
-        color = "transparent" if mode is Mode.SINGLE else mode_style(mode).color
-        self.setStyleSheet(f"ViewingArea {{ border: 3px solid {color}; }}")
+        self._frame_color = (
+            "transparent" if mode is Mode.SINGLE else mode_style(mode).color
+        )
+        self._restyle()
+
+    def set_lights_out(self, on: bool) -> None:
+        """Paint everything around the photo black and hide every overlay.
+
+        Args:
+            on: True for lights-out, False for the normal view.
+        """
+        self.lights_out = on
+        self._restyle()
+        self.empty_label.setVisible(not on and not self.image_widgets)
+        for widget in self.image_widgets:
+            widget.overlay.setVisible(not on)
+        if on or not self.image_widgets:
+            self.zoom_overlay.hide()
+        else:
+            self.zoom_overlay.show()
+            self.zoom_overlay.raise_()
+            self.update_zoom_overlay_position()
+
+    def _restyle(self) -> None:
+        background = " background-color: black;" if self.lights_out else ""
+        self.setStyleSheet(
+            f"ViewingArea {{ border: 3px solid {self._frame_color};{background} }}"
+        )
 
     def clear_widgets(self) -> None:
         """Clear all currently displayed image widgets.
@@ -633,7 +661,7 @@ class ViewingArea(QWidget):
             # Show empty state - add back to layout if not present
             if self.layout().indexOf(self.empty_label) < 0:
                 self.layout().addWidget(self.empty_label, 0, 0)
-            self.empty_label.show()
+            self.empty_label.setVisible(not self.lights_out)
             # Hide zoom overlay when no images
             self.zoom_overlay.hide()
         elif len(paths) == 1:
@@ -655,6 +683,8 @@ class ViewingArea(QWidget):
 
             self.layout().addWidget(widget, 0, 0)
             self.image_widgets.append(widget)
+            if self.lights_out:
+                widget.overlay.hide()
 
             # Apply saved zoom/pan state if available
             if saved_zoom_level is not None and saved_pan_offset is not None:
@@ -681,9 +711,10 @@ class ViewingArea(QWidget):
                     widget.set_fit_mode(True, emit_signal=False)
 
             # Show zoom controls for single image
-            self.zoom_overlay.show()
-            self.zoom_overlay.raise_()
-            self.update_zoom_overlay_position()
+            if not self.lights_out:
+                self.zoom_overlay.show()
+                self.zoom_overlay.raise_()
+                self.update_zoom_overlay_position()
             self.zoom_overlay.update_zoom_label()
         else:
             # Multiple images: comparison mode with synchronized zoom/pan

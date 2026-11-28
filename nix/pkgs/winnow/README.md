@@ -17,6 +17,12 @@ the current zoom. Anywhere else the view stays put, the status bar counts
 the arrivals, and `G` jumps to the newest and resumes following. A JPEG
 deleted from disk drops out of the strip.
 
+`winnow --tether DIR` starts full screen in lights-out on the newest
+photo, creating DIR if the tether app has not made it yet. Lights-out (`o`)
+shows only the photo on black: no strip, status bar or overlays, though
+every key still works. It is single view only, so starting a comparison
+turns it off.
+
 Marks are in-memory and ephemeral: no config files, no thumbnail cache.
 Star ratings are the one thing that persists. Each is written the moment
 you press the key, to an XMP sidecar named for the photo's stem
@@ -59,6 +65,8 @@ the current context; press `?` in the app for the full map.
 | gg / G            | first / newest photo; G also resumes following new arrivals                                |
 | tu / tk / td      | toggle unmarked / keepers / deletes in the strip                                           |
 | - / = / 0 / f     | zoom out / in / 100% / fit                                                                 |
+| o                 | lights-out, in single view                                                                 |
+| F                 | toggle full screen                                                                         |
 | Shift+h/j/k/l     | pan the view                                                                               |
 | Ctrl+h/j/k/l      | nudge the focused tile to align a mismatched shot                                          |
 | Ctrl+0            | reset the focused tile's alignment                                                         |
