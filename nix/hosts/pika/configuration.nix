@@ -29,8 +29,12 @@ let
   # state: pika carries no terraform checkout.
   archiveBucket = "ondy-archive-resolved-pug";
 
+  # A Persistent timer that came due while pika was off starts its unit at
+  # boot, and network.target comes before the DHCP lease and DNS.
   pushUnit = dataset: prefix: {
     description = "Push ${dataset} to the offsite archive bucket";
+    wants = [ "network-online.target" ];
+    after = [ "network-online.target" ];
     # A cold push of tank/photos is 508G against the 1MB/s cap, so this runs
     # for days. Activation must not stop a sync in flight.
     restartIfChanged = false;
@@ -365,6 +369,9 @@ in
   # write-only into one directory (tiger/configuration.nix).
   systemd.services.histdb-backup = {
     description = "Push the shell history database to tiger";
+    # Persistent, so it runs at boot after a missed day: see pushUnit.
+    wants = [ "network-online.target" ];
+    after = [ "network-online.target" ];
     environment.RSYNC_RSH = "ssh -p 2332 -i ${config.sops.secrets.pika_histdb_ssh_key.path} -o IdentitiesOnly=yes";
     environment.TEXTFILE_DIR = config.systemFoundry.monitoringStack.nodeExporter.textfileDirectory;
     serviceConfig = {
