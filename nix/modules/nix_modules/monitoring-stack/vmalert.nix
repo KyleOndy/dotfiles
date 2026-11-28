@@ -2111,17 +2111,20 @@ in
                   localhost:3100/metrics | grep loki_prometheus_rule` for
                   evaluation failures.
 
-            # A UDM firmware reboot holds this true for up to 15 minutes:
+            # Per target from `up`. vmagent's vm_promscrape_scrapes_failed_total
+            # carries no target label, so it stays above zero for as long as
+            # any one target is fully down, which is InstanceDown's case.
+            # A UDM firmware reboot holds a target here for up to 15 minutes:
             # unpoller times out about 4 minutes before the LAN stop, and the
-            # 10 minute rate window outlasts the last failure.
+            # 10 minute window outlasts the last failure.
             - alert: VmagentScrapesFailing
-              expr: rate(vm_promscrape_scrapes_failed_total[10m]) > 0
+              expr: avg_over_time(up[10m]) > 0 < 1
               for: 20m
               labels:
                 severity: warning
               annotations:
-                summary: "vmagent scrapes are failing on {{ $labels.host }}"
-                description: "One or more targets are erroring on scrape. InstanceDown catches a target that is fully down; this catches timeouts and malformed exposition that leave `up` flapping instead."
+                summary: "{{ $labels.job }} on {{ $labels.host }} is failing some scrapes"
+                description: "{{ $value | humanizePercentage }} of {{ $labels.instance }}'s scrapes in the last 10 minutes succeeded, and it has been flapping for 20 minutes: a timeout or malformed exposition. A target failing every scrape fires InstanceDown instead. The scraping host's vmagent shows lastError at `curl -s localhost:8429/api/v1/targets`."
 
             - alert: LokiPushFailing
               expr: sum(rate(loki_request_duration_seconds_count{route="loki_api_v1_push",status_code=~"5.."}[10m])) > 0
