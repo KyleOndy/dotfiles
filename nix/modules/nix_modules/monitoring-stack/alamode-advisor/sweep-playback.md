@@ -95,7 +95,11 @@ Steps:
    read it from the log's tail, not from an earlier match. Before calling a
    track short,
    compare that frame count with the input's duration and frame rate. Runs seconds apart are someone scrubbing when their `-ss` moves and
-   the client retrying when it repeats. Compare the input's video bitrate
+   the client retrying when it repeats. The `logql` tool keeps only a
+   line's first and last 200 characters, which cuts the TranscodeManager
+   command line inside its `-ss`, so read the values with
+   `{unit="jellyfin.service"} |= "TranscodeManager" | regexp "-probesize 1G -ss (?P<ss>[0-9:.]+)" | line_format "{{.ss}}"`;
+   an empty line is a run from the start. Compare the input's video bitrate
    with the client's limit: a Roku decodes HEVC up to 40 Mb/s average and
    H.264 up to level 4.2. A transcode with `-noautoscale` and no scale
    filter keeps the source resolution, so a 4K source encoded to H.264 at
