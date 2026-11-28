@@ -174,6 +174,14 @@ host. Suggesting a command Kyle could run to look closer is fine.
   keeps one hour, so Loki is its only record. A pattern right after a boot
   (USB re-enumeration, DNS failures before the network is up) is new only if
   the host's earlier boots lack it.
+- On mains loss tiger's upssched pushes UPSOnBattery straight to
+  Alertmanager, so `alert_rules` does not list it, and powers tiger off 90 s
+  later. killpower is off, so the UPS keeps its outlets live: tiger boots
+  again only if the battery runs flat before mains returns, or someone
+  presses its button. A `{host="tiger",unit="upsmon.service"} |= "on battery"`
+  line before a shutdown makes it a power cut, whatever the last NUT reading
+  says. The WAN does not ride through a cut: on 2026-11-26 alert mail failed
+  with no route to host 40 s in.
 - Apps behind Caddy (Navidrome, Immich, the arrs) log every client as
   127.0.0.1. Name the client behind an app's log line only from the Caddy
   access line in the same second, matched on path and user (Subsonic clients
@@ -187,6 +195,11 @@ host. Suggesting a command Kyle could run to look closer is fine.
   association, so a reset is a reassociation, not a reboot. tiger is
   10.25.89.6, pika 10.24.89.102, cogsworth 10.24.89.7 and trex
   10.24.89.201.
+- The esphome plugs have no relay: each one's load is wired straight
+  through, so a plug that stops answering has lost its outlet's power or its
+  own chip, never switched its load off. condensate-pump feeds the furnace's
+  humidifier and the condensate pump that drains it, though its firmware
+  calls it a dehumidifier.
 - Two hosts logging in the same minute are one event only if they share a
   path. A loopback call, such as jellyfin-exporter's to Jellyfin, cannot see
   the LAN. A watchdog's `attempt 1/N` is one failed check, not an outage as
