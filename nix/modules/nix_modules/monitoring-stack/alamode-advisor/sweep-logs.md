@@ -69,7 +69,11 @@ outside that range, and say how far.
    if the 7-day offset lacks it. A reboot that follows a deploy is not that
    deploy's activation. When a line's 14-day range is 0, check that its
    unit or vhost had traffic in those days; if it had none, compare against
-   the last days it did.
+   the last days it did. Date an outage from the series that measures it,
+   `unpoller_site_uptime_seconds{subsystem="www"}` for the WAN and `up` or
+   `node_boot_time_seconds` for a host, not from the first errors or alerts
+   it caused: those can start hours in, and alert mail cannot leave while
+   the WAN is down.
 5. Before writing, go through your findings and drop any that:
    - matches an entry under Acknowledged issues below. Report it only if it
      recurred or changed after the entry's date, and name the entry.
