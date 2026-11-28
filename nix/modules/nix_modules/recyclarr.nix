@@ -369,12 +369,16 @@ in
       };
     };
 
+    # Each run fetches its config templates from github.com, and
+    # network.target comes before the DHCP lease and DNS.
     systemd.services.recyclarr = {
       after = [
+        "network-online.target"
         "sonarr.service"
         "radarr.service"
       ];
       wants = [
+        "network-online.target"
         "sonarr.service"
         "radarr.service"
       ];
