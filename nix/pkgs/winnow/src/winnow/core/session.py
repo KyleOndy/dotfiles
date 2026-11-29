@@ -14,6 +14,7 @@ from PySide6.QtCore import QStorageInfo
 from PySide6.QtGui import QPixmap
 from send2trash import send2trash
 
+from winnow.core.exposure import Exposure
 from winnow.core.image_cache import ImageCache
 from winnow.core.ratings import read_rating, sidecar_path, write_rating
 
@@ -303,3 +304,9 @@ class Session:
         if self.image_cache is None:
             return None
         return self.image_cache.get(path)
+
+    def get_exposure(self, path: Path) -> Exposure | None:
+        """Get the exposure measured when path's full image was cached."""
+        if self.image_cache is None:
+            return None
+        return self.image_cache.get_exposure(path)

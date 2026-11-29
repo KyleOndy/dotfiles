@@ -18,10 +18,18 @@ the arrivals, and `G` jumps to the newest and resumes following. A JPEG
 deleted from disk drops out of the strip.
 
 `winnow --tether DIR` starts full screen in lights-out on the newest
-photo, creating DIR if the tether app has not made it yet. Lights-out (`o`)
-shows only the photo on black: no strip, status bar or overlays, though
-every key still works. It is single view only, so starting a comparison
-turns it off.
+photo, with the histogram showing, creating DIR if the tether app has not
+made it yet. Lights-out (`o`) shows only the photo on black: no strip,
+status bar or overlays, though every key still works. It is single view
+only, so starting a comparison turns it off.
+
+`i` shows each photo's shutter, aperture, ISO and exposure compensation
+over its luminance and red, green and blue histograms. `w` paints any
+pixel with a channel at 255 red and any with a channel at 0 blue. Both are
+measured on the camera JPEG, whose tone curve clips highlights before the
+sensor does, so the RAF can still hold some of what shows red. They work
+in every view and in lights-out, and stay on across photos until pressed
+again.
 
 Marks are in-memory and ephemeral: no config files, no thumbnail cache.
 Star ratings are the one thing that persists. Each is written the moment
@@ -67,6 +75,8 @@ the current context; press `?` in the app for the full map.
 | - / = / 0 / f     | zoom out / in / 100% / fit                                                                 |
 | o                 | lights-out, in single view                                                                 |
 | F                 | toggle full screen                                                                         |
+| i                 | histogram and exposure settings                                                            |
+| w                 | clipping: blown highlights red, crushed shadows blue                                       |
 | Shift+h/j/k/l     | pan the view                                                                               |
 | Ctrl+h/j/k/l      | nudge the focused tile to align a mismatched shot                                          |
 | Ctrl+0            | reset the focused tile's alignment                                                         |

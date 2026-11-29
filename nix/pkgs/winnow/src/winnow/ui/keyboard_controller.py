@@ -103,6 +103,8 @@ class KeyboardController(QObject):
             "zoom_fit": self._zoom_fit,
             "lights_out": self._lights_out,
             "full_screen": self._full_screen,
+            "exposure": self._exposure,
+            "clipping": self._clipping,
             "pan_left": self._pan_left,
             "pan_right": self._pan_right,
             "pan_down": self._pan_down,
@@ -671,6 +673,14 @@ class KeyboardController(QObject):
 
     def _full_screen(self, _key: str) -> None:
         self._window.toggle_full_screen()
+
+    def _exposure(self, _key: str) -> None:
+        area = self._viewing_area
+        area.set_show_exposure(not area.show_exposure)
+
+    def _clipping(self, _key: str) -> None:
+        area = self._viewing_area
+        area.set_show_clipping(not area.show_clipping)
 
     def _quit(self, _key: str) -> None:
         self._window.close()

@@ -381,6 +381,8 @@ class ViewingArea(QWidget):
         self.sync_controller = SynchronizedViewController()
         self.focused_index: int = 0
         self.lights_out = False
+        self.show_exposure = False
+        self.show_clipping = False
         self._frame_color = "transparent"
 
         # Reserve constant room for the mode frame (see set_mode_frame) so
@@ -438,6 +440,18 @@ class ViewingArea(QWidget):
             self.zoom_overlay.show()
             self.zoom_overlay.raise_()
             self.update_zoom_overlay_position()
+
+    def set_show_exposure(self, on: bool) -> None:
+        """Show or hide the histogram panel on every photo, now and later."""
+        self.show_exposure = on
+        for widget in self.image_widgets:
+            widget.set_show_exposure(on)
+
+    def set_show_clipping(self, on: bool) -> None:
+        """Paint clipping on every photo, now and later, or stop."""
+        self.show_clipping = on
+        for widget in self.image_widgets:
+            widget.set_show_clipping(on)
 
     def _restyle(self) -> None:
         background = " background-color: black;" if self.lights_out else ""
@@ -669,6 +683,8 @@ class ViewingArea(QWidget):
             # Single image: create ImageWidget and display full-screen
             self.empty_label.hide()
             widget = ImageWidget(paths[0], self.session, synchronized=False)
+            widget.set_show_exposure(self.show_exposure)
+            widget.set_show_clipping(self.show_clipping)
 
             # Route overlay button requests through the marking pipeline
             widget.mark_requested.connect(self.mark_requested)
@@ -734,6 +750,8 @@ class ViewingArea(QWidget):
                 widget = ImageWidget(
                     path, self.session, synchronized=True, fixed_size=cell_size
                 )
+                widget.set_show_exposure(self.show_exposure)
+                widget.set_show_clipping(self.show_clipping)
 
                 # Route overlay button requests through the marking pipeline
                 widget.mark_requested.connect(self.mark_requested)

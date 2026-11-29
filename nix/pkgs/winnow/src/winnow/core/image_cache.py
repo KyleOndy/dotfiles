@@ -26,6 +26,8 @@ from PIL import Image, ImageOps
 from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, Signal
 from PySide6.QtGui import QImage, QPixmap
 
+from winnow.core.exposure import Exposure, measure
+
 # QThreadPool runs higher-priority runnables first; prefetch uses 0.
 ACTIVE_PRIORITY = 1
 
@@ -61,27 +63,30 @@ class ImageLoadTask(QRunnable):
             self.cache._image_skipped.emit(self.path)
             return
         try:
-            qimage = self._load_qimage()
-            self.cache._image_loaded.emit(self.path, qimage, True)
+            qimage, exposure = self._load_qimage()
+            self.cache._image_loaded.emit(self.path, qimage, exposure, True)
         except Exception as e:
             print(f"Failed to load {self.path}: {e}")
-            self.cache._image_loaded.emit(self.path, None, False)
+            self.cache._image_loaded.emit(self.path, None, None, False)
 
-    def _load_qimage(self) -> QImage:
+    def _load_qimage(self) -> tuple[QImage, Exposure]:
         """Load full-resolution image with EXIF orientation applied.
 
         Returns:
-            QImage containing the loaded image. QImage is thread-safe to
-            build and manipulate off the GUI thread, unlike QPixmap.
+            QImage containing the loaded image, and its exposure. QImage is
+            thread-safe to build and manipulate off the GUI thread, unlike
+            QPixmap.
 
         Raises:
             Exception: If image loading fails.
         """
         img = Image.open(self.path)
+        exif = img.getexif()
         img = ImageOps.exif_transpose(img) or img
 
         if img.mode not in ("RGB", "RGBA"):
             img = img.convert("RGB")
+        exposure = measure(img, exif)
 
         if img.mode == "RGB":
             data = img.tobytes("raw", "RGB")
@@ -104,7 +109,7 @@ class ImageLoadTask(QRunnable):
         # GUI thread: QPixmap.fromImage on that format is a cheap copy, while
         # on RGB888 it costs ~13ms per 40MP photo on the main thread. The
         # converted QImage also owns its buffer once `data` goes out of scope.
-        return qimage.convertToFormat(display_format)
+        return qimage.convertToFormat(display_format), exposure
 
 
 class ImageCache(QObject):
@@ -126,8 +131,8 @@ class ImageCache(QObject):
     load_failed = Signal(Path)
 
     # Internal signal used to marshal background thread callbacks to the main
-    # thread. (path, qimage, success)
-    _image_loaded = Signal(object, object, bool)
+    # thread. (path, qimage, exposure, success)
+    _image_loaded = Signal(object, object, object, bool)
 
     # A queued decode was skipped as stale or redundant. (path)
     _image_skipped = Signal(object)
@@ -161,6 +166,9 @@ class ImageCache(QObject):
         # load), so the front of the dict is always the correct LRU
         # eviction victim.
         self._cache: OrderedDict[Path, QPixmap] = OrderedDict()
+
+        # Measured alongside each background decode, and evicted with it.
+        self._exposure: dict[Path, Exposure] = {}
 
         # Paths currently displayed (as of the last set_active_images call).
         # Protected from eviction regardless of recency.
@@ -200,6 +208,10 @@ class ImageCache(QObject):
             self._cache.move_to_end(path)
         return pixmap
 
+    def get_exposure(self, path: Path) -> Exposure | None:
+        """The exposure measured by path's background decode, if cached."""
+        return self._exposure.get(path)
+
     def put(self, path: Path, pixmap: QPixmap) -> None:
         """Insert a synchronously-decoded image into the cache.
 
@@ -229,6 +241,7 @@ class ImageCache(QObject):
     def clear(self) -> None:
         """Clear all cached images from memory."""
         self._cache.clear()
+        self._exposure.clear()
 
     def get_memory_usage_mb(self) -> float:
         """Estimate memory usage of cached images in megabytes.
@@ -316,9 +329,14 @@ class ImageCache(QObject):
             if victim is None:
                 break
             del self._cache[victim]
+            self._exposure.pop(victim, None)
 
     def _on_image_loaded(
-        self, path: Path, qimage: QImage | None, success: bool
+        self,
+        path: Path,
+        qimage: QImage | None,
+        exposure: Exposure | None,
+        success: bool,
     ) -> None:
         """Handle a completed background load (runs on the main thread).
 
@@ -328,12 +346,14 @@ class ImageCache(QObject):
         Args:
             path: Path to the loaded image.
             qimage: Decoded QImage, or None if loading failed.
+            exposure: Its measured exposure, or None if loading failed.
             success: Whether the load succeeded.
         """
         self._inflight.pop(path, None)
 
         if success and qimage is not None:
             self._cache[path] = QPixmap.fromImage(qimage)
+            self._exposure[path] = exposure
             self._cache.move_to_end(path)
             self._evict_lru_if_over_budget()
             self.image_ready.emit(path)

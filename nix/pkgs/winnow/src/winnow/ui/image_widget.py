@@ -20,7 +20,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from winnow.core.exposure import Exposure, measure
 from winnow.core.session import PhotoStatus, Session
+from winnow.ui.exposure_panel import (
+    FULL_HEIGHT,
+    FULL_WIDTH,
+    ExposurePanel,
+    paint_clipping,
+)
 
 # Standard zoom stops, as percentages of original image size. Single source
 # of truth for the zoom ladder - reused by wheelEvent, pinch_triggered (as
@@ -109,6 +116,11 @@ class ImageWidget(QWidget):
         # background decode that hasn't landed yet (see load_full_image).
         self._pending_full_load = False
 
+        # None until the full image has decoded.
+        self.exposure: Exposure | None = None
+        self._show_exposure = False
+        self.show_clipping = False
+
         # Load full-resolution image (from cache if available, otherwise
         # from disk or a placeholder while a background decode runs).
         self.original_pixmap = self.load_full_image()
@@ -158,6 +170,7 @@ class ImageWidget(QWidget):
         # Try to load from cache first
         cached_pixmap = self.session.get_full_image(self.path)
         if cached_pixmap is not None:
+            self.exposure = self.session.get_exposure(self.path)
             return cached_pixmap
 
         if self.session.image_cache is not None:
@@ -178,6 +191,7 @@ class ImageWidget(QWidget):
         try:
             # Open image with PIL to handle EXIF orientation
             img = Image.open(self.path)
+            exif = img.getexif()
 
             # Apply EXIF orientation to rotate image correctly
             img = ImageOps.exif_transpose(img) or img
@@ -185,6 +199,7 @@ class ImageWidget(QWidget):
             # Convert to RGB if needed (handles RGBA, grayscale, etc.)
             if img.mode not in ("RGB", "RGBA"):
                 img = img.convert("RGB")
+            self.exposure = measure(img, exif)
 
             # Convert PIL Image to QPixmap
             img_bytes = img.tobytes("raw", img.mode)
@@ -262,7 +277,9 @@ class ImageWidget(QWidget):
         self._pending_full_load = False
         self.original_pixmap = pixmap
         self.image_size = pixmap.size()
+        self.exposure = self.session.get_exposure(self.path)
         self.update_display()
+        self._refresh_exposure_panel()
 
     def show_load_failed(self) -> None:
         """Show the corrupt/unreadable-file placeholder for a failed background decode.
@@ -274,7 +291,9 @@ class ImageWidget(QWidget):
         self._pending_full_load = False
         self.original_pixmap = QPixmap()
         self.image_size = QSize()
+        self.exposure = None
         self.update_display()
+        self._refresh_exposure_panel()
 
     def has_valid_image(self) -> bool:
         """Check whether original_pixmap is a valid, non-empty image.
@@ -342,6 +361,52 @@ class ImageWidget(QWidget):
         )
         self.position_label.hide()
 
+        # Histogram and settings (bottom-left corner, hidden by default)
+        self.exposure_panel = ExposurePanel(self)
+        self.exposure_panel.hide()
+
+    def set_show_exposure(self, on: bool) -> None:
+        """Show or hide the histogram panel; it waits for the full decode."""
+        self._show_exposure = on
+        self._refresh_exposure_panel()
+
+    def set_show_clipping(self, on: bool) -> None:
+        """Paint clipped pixels on the photo, or stop."""
+        if on != self.show_clipping:
+            self.show_clipping = on
+            self.update_display()
+
+    def _refresh_exposure_panel(self) -> None:
+        self.exposure_panel.set_exposure(self.exposure)
+        visible = self._show_exposure and self.exposure is not None
+        self.exposure_panel.setVisible(visible)
+        if visible:
+            self._place_exposure_panel()
+            self.exposure_panel.raise_()
+
+    def _place_exposure_panel(self) -> None:
+        """Full size in single view; a tile's panel takes at most a third of it."""
+        if self.fixed_size is None:
+            scale = 1.0
+        else:
+            scale = max(
+                0.5,
+                min(
+                    1.0,
+                    self.fixed_size.width() / (3 * FULL_WIDTH),
+                    self.fixed_size.height() / (3 * FULL_HEIGHT),
+                ),
+            )
+        self.exposure_panel.set_scale(scale)
+        self.exposure_panel.move(
+            10, max(0, self.height() - self.exposure_panel.height() - 10)
+        )
+
+    def _show_pixmap(self, pixmap: QPixmap) -> None:
+        self.image_label.setPixmap(
+            paint_clipping(pixmap) if self.show_clipping else pixmap
+        )
+
     def update_display(self) -> None:
         """Update the displayed image based on current zoom and pan state.
 
@@ -380,10 +445,10 @@ class ImageWidget(QWidget):
                 Qt.AspectRatioMode.KeepAspectRatio,
                 Qt.TransformationMode.FastTransformation,
             )
-            self.image_label.setPixmap(fast)
+            self._show_pixmap(fast)
             self._schedule_smooth_upgrade(target_size)
         else:
-            self.image_label.setPixmap(self._crop_then_scale(target_size))
+            self._show_pixmap(self._crop_then_scale(target_size))
 
     def _schedule_smooth_upgrade(self, target_size: QSize) -> None:
         """Schedule a one-shot upgrade from the fast-scaled paint to a smooth one.
@@ -418,7 +483,7 @@ class ImageWidget(QWidget):
                     Qt.AspectRatioMode.KeepAspectRatio,
                     Qt.TransformationMode.SmoothTransformation,
                 )
-                self.image_label.setPixmap(smooth)
+                self._show_pixmap(smooth)
             except RuntimeError:
                 return  # widget was deleted before this ran
 
@@ -951,6 +1016,8 @@ class ImageWidget(QWidget):
         self.update_display()
         if self.position_label.isVisible():
             self._reposition_position_label()
+        if not self.exposure_panel.isHidden():
+            self._place_exposure_panel()
 
 
 class StatusOverlay(QWidget):

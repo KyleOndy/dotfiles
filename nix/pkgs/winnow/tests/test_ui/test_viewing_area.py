@@ -160,6 +160,21 @@ def test_on_image_ready_updates_widget_after_background_decode(
     assert widget.original_pixmap.height() == 200
 
 
+def test_histogram_panel_waits_for_the_background_decode(qapp, qtbot, portrait_image):
+    session = Session(directory=portrait_image.parent, images=[portrait_image])
+    session.image_cache = ImageCache()
+    viewing_area = ViewingArea(session)
+    session.image_cache.image_ready.connect(viewing_area.on_image_ready)
+    viewing_area.set_show_exposure(True)
+
+    viewing_area.set_images([portrait_image])
+    widget = viewing_area.image_widgets[0]
+    assert widget.exposure_panel.isHidden()
+
+    qtbot.waitUntil(lambda: not widget.exposure_panel.isHidden(), timeout=2000)
+    assert sum(widget.exposure_panel.exposure.luma) == 100 * 200
+
+
 def test_on_image_ready_ignores_path_no_longer_displayed(
     qapp, qtbot, portrait_image, landscape_image
 ):

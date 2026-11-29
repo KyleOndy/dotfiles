@@ -1,8 +1,10 @@
-"""Tests for tethered viewing: following arrivals, lights-out, full screen."""
+"""Tests for tethered viewing: following arrivals, lights-out, exposure aids."""
 
 import pytest
-from PIL import Image
+from PIL import ExifTags, Image
+from PIL.TiffImagePlugin import IFDRational
 from PySide6.QtCore import QCoreApplication, QEvent, Qt
+from PySide6.QtGui import QColor
 
 from test_ui.test_keyboard_shortcuts import displayed, press
 from winnow.core.ratings import write_rating
@@ -345,8 +347,121 @@ def test_start_tethered_opens_full_screen_on_the_newest(shoot_dir, qtbot, monkey
         assert window.isFullScreen()
         assert window.lights_out
         assert chrome_hidden(window)
+        assert window.viewing_area.show_exposure
+        assert not window.viewing_area.show_clipping
     finally:
         window.close()
         window.deleteLater()
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
         QCoreApplication.processEvents()
+
+
+def save_exposed(path):
+    """Left half blown to white, right half crushed to black, at 1/250 f/4."""
+    img = Image.new("RGB", (40, 40), (255, 255, 255))
+    img.paste((0, 0, 0), (20, 0, 40, 40))
+    exif = Image.Exif()
+    ifd = exif.get_ifd(ExifTags.IFD.Exif)
+    ifd[ExifTags.Base.ExposureTime] = IFDRational(1, 250)
+    ifd[ExifTags.Base.FNumber] = IFDRational(4, 1)
+    img.save(path, "JPEG", quality=100, exif=exif)
+    return path
+
+
+def panels(window):
+    return [w.exposure_panel for w in window.viewing_area.image_widgets]
+
+
+def shown(widget):
+    return not widget.isHidden()
+
+
+def test_i_shows_the_histogram_and_settings(win, qtbot):
+    save_exposed(win.session.directory / "DSCF0002.JPG")
+    show(win, "DSCF0002.JPG")
+
+    press(qtbot, win, Qt.Key_I)
+
+    (panel,) = panels(win)
+    assert shown(panel)
+    assert panel.scale == 1.0
+    assert panel.exposure.settings == "1/250 f/4"
+    assert panel.exposure.luma[255] > 0
+    assert panel.exposure.luma[0] > 0
+
+
+def test_i_again_hides_the_histogram(win, qtbot):
+    show(win, "DSCF0002.JPG")
+
+    press(qtbot, win, Qt.Key_I)
+    press(qtbot, win, Qt.Key_I)
+
+    assert not any(shown(p) for p in panels(win))
+
+
+def test_histogram_stays_on_across_photos_and_arrivals(win, qtbot):
+    show(win, "DSCF0002.JPG")
+    press(qtbot, win, Qt.Key_I)
+
+    press(qtbot, win, Qt.Key_L)
+    assert all(shown(p) for p in panels(win))
+
+    (new,) = arrive(win, "DSCF0004.JPG")
+    assert displayed(win) == [new]
+    assert all(shown(p) for p in panels(win))
+
+
+def test_histogram_and_lights_out_are_independent(win, qtbot):
+    show(win, "DSCF0002.JPG")
+    press(qtbot, win, Qt.Key_I)
+
+    press(qtbot, win, Qt.Key_O)
+    assert chrome_hidden(win)
+    assert all(shown(p) for p in panels(win))
+
+    press(qtbot, win, Qt.Key_O)
+    assert all(shown(p) for p in panels(win))
+
+
+def test_w_paints_blown_red_and_crushed_blue(win, qtbot):
+    save_exposed(win.session.directory / "DSCF0002.JPG")
+    show(win, "DSCF0002.JPG")
+
+    def colors():
+        QCoreApplication.processEvents()
+        (widget,) = win.viewing_area.image_widgets
+        image = widget.image_label.pixmap().toImage()
+        y = image.height() // 2
+        return (
+            image.pixelColor(image.width() // 8, y),
+            image.pixelColor(image.width() * 7 // 8, y),
+        )
+
+    press(qtbot, win, Qt.Key_W)
+    assert colors() == (QColor(255, 0, 0), QColor(0, 0, 255))
+
+    press(qtbot, win, Qt.Key_W)
+    assert colors() == (QColor(255, 255, 255), QColor(0, 0, 0))
+
+
+def test_clipping_stays_on_across_photos(win, qtbot):
+    show(win, "DSCF0001.JPG")
+    press(qtbot, win, Qt.Key_W)
+
+    press(qtbot, win, Qt.Key_L)
+
+    assert all(w.show_clipping for w in win.viewing_area.image_widgets)
+
+
+def test_comparison_tiles_get_their_own_smaller_panels(win, qtbot):
+    win.resize(1200, 800)
+    show(win, "DSCF0001.JPG")
+    press(qtbot, win, Qt.Key_I)
+
+    win.thumbnail_strip.handle_thumbnail_click(
+        win.session.directory / "DSCF0002.JPG", ctrl_pressed=True, shift_pressed=False
+    )
+
+    tiles = panels(win)
+    assert len(tiles) == 2
+    assert all(shown(p) and 0.5 <= p.scale < 1.0 for p in tiles)

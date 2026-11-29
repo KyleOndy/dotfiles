@@ -184,8 +184,9 @@ class MainWindow(QMainWindow):
             self.showFullScreen()
 
     def start_tethered(self) -> None:
-        """Show the window full screen in lights-out, on the newest photo."""
+        """Open full screen in lights-out with the histogram, on the newest photo."""
         self.set_lights_out(True)
+        self.viewing_area.set_show_exposure(True)
         self.showFullScreen()
         # Queued behind _start_image_loading, so the photo decodes on the
         # cache's workers rather than synchronously on the UI thread.

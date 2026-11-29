@@ -291,3 +291,25 @@ def test_stale_prefetch_is_skipped(
     )
     assert cache.get(landscape_image) is None
     assert cache.get(square_image) is None
+
+
+def test_background_decode_measures_exposure(qapp, qtbot, portrait_image):
+    cache = ImageCache()
+
+    cache.request(portrait_image)
+
+    qtbot.waitUntil(lambda: cache.get(portrait_image) is not None, timeout=2000)
+    exposure = cache.get_exposure(portrait_image)
+    assert exposure is not None
+    assert sum(exposure.luma) == 100 * 200
+
+
+def test_eviction_drops_the_exposure(qapp, qtbot, portrait_image, landscape_image):
+    cache = ImageCache(max_memory_mb=0.1)
+    cache.request(portrait_image)
+    qtbot.waitUntil(lambda: cache.get_exposure(portrait_image) is not None)
+
+    cache.put(landscape_image, QPixmap(str(landscape_image)))
+
+    assert cache.get(portrait_image) is None
+    assert cache.get_exposure(portrait_image) is None

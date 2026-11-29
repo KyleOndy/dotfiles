@@ -347,6 +347,24 @@ KEYMAP: tuple[Binding, ...] = (
         help_text="Toggle full screen",
         auto_repeat=False,
     ),
+    Binding(
+        keys=("I",),
+        label="i",
+        action="exposure",
+        modes=ALL_MODES,
+        group="View",
+        help_text="Histogram and exposure settings",
+        auto_repeat=False,
+    ),
+    Binding(
+        keys=("W",),
+        label="w",
+        action="clipping",
+        modes=ALL_MODES,
+        group="View",
+        help_text="Clipping: blown highlights red, crushed shadows blue",
+        auto_repeat=False,
+    ),
     # Pan
     Binding(
         keys=("Shift+H",),
