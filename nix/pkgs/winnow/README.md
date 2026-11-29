@@ -25,11 +25,14 @@ only, so starting a comparison turns it off.
 
 `i` shows each photo's shutter, aperture, ISO and exposure compensation
 over its luminance and red, green and blue histograms. `w` paints any
-pixel with a channel at 255 red and any with a channel at 0 blue. Both are
-measured on the camera JPEG, whose tone curve clips highlights before the
-sensor does, so the RAF can still hold some of what shows red. They work
-in every view and in lights-out, and stay on across photos until pressed
-again.
+pixel with a channel at 255 red and pure black (all three at 0) blue. Both
+are measured on the camera JPEG, which clips highlights before the raw data
+does, so the RAF can still hold some of what shows red. RawDigger measured
+a JPEG-based warning firing
+[about half a stop early](https://www.rawdigger.com/howtouse/beware-histogram)
+on one camera, though nobody has published an X-T5 figure. `i` and `w`
+work in every view and in lights-out, and stay on across photos until
+pressed again.
 
 Marks are in-memory and ephemeral: no config files, no thumbnail cache.
 Star ratings are the one thing that persists. Each is written the moment

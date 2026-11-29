@@ -109,9 +109,10 @@ def _draw_graph(
 
 
 def paint_clipping(pixmap: QPixmap) -> QPixmap:
-    """Paint pixels with any channel at 255 red, and any at 0 blue.
+    """Paint pixels with any channel at 255 red, and pure black blue.
 
-    A pixel clipped at both ends is painted red.
+    Shadows need all three channels at 0: a saturated color such as
+    (230, 10, 0) has one at 0 without being dark.
     """
     image = pixmap.toImage().convertToFormat(QImage.Format.Format_RGB32)
     width, height = image.width(), image.height()
@@ -127,8 +128,7 @@ def paint_clipping(pixmap: QPixmap) -> QPixmap:
     )
     red, green, blue = img.split()
     brightest = ImageChops.lighter(ImageChops.lighter(red, green), blue)
-    darkest = ImageChops.darker(ImageChops.darker(red, green), blue)
-    img.paste((0, 0, 255), mask=darkest.point(_AT_0))
+    img.paste((0, 0, 255), mask=brightest.point(_AT_0))
     img.paste((255, 0, 0), mask=brightest.point(_AT_255))
     data = img.tobytes("raw", "BGRX")
     # fromImage copies, so data only has to outlive this call.

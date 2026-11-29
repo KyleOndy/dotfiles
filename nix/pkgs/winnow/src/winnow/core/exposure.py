@@ -1,8 +1,9 @@
 """What a photo's exposure was and where its tones landed.
 
-Measured on the camera JPEG, the only file winnow reads. The camera's tone
-curve clips highlights before the sensor does, so the RAF beside it can
-hold detail the JPEG histogram shows as lost.
+Measured on the camera JPEG, the only file winnow reads. A camera JPEG
+clips highlights before its raw data does, so the RAF beside it can hold
+detail the JPEG histogram shows as lost:
+https://www.rawdigger.com/howtouse/beware-histogram
 """
 
 import math
