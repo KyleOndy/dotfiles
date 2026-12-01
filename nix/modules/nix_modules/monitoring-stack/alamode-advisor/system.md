@@ -129,6 +129,12 @@ host. Suggesting a command Kyle could run to look closer is fine.
   `arr_queue_janitor_blocked` counts what is stuck. Each item's reason is
   the app's own, in the janitor's lines, so read
   `{unit="arr-queue-janitor.service"} |= "stuck:"` before naming a cause.
+- Sonarr, Radarr and Lidarr search through Prowlarr at localhost:9696.
+  Prowlarr answers 429 "Indexer is disabled till ... due to recent
+  failures" for an indexer it has backed off, and an app logs any 429 as
+  "API Request Limit reached for <indexer> (Prowlarr)". The indexer's own
+  error is in Prowlarr's journal at the same second: read it before
+  calling a 429 a quota.
 - Deploys restart only the units they change; the rest keep running across
   the switch. Before tying a unit's line to a deploy, find that unit's
   `Started` line at the deploy (below). `system_activation_timestamp_seconds`
