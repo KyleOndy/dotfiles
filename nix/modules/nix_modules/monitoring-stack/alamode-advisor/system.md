@@ -80,7 +80,11 @@ host. Suggesting a command Kyle could run to look closer is fine.
   value, so `{unit=~"sonarr|radarr"}` matches nothing. Write
   `{unit=~"(sonarr|radarr).service"}`. A double-quoted string rejects `\.`
   as an invalid escape: write `\\.`, or use a backtick string, which keeps
-  `\.` as is.
+  `\.` as is. A label filter after `| json` must match the whole value
+  too: ``request_remote_ip!~`10\.24\.89\..*` `` drops the LAN, and
+  ``!~`10\.24\.89` `` drops nothing. Loki 3.7.9 matches a one-sided
+  `foo.*` or `.*foo` filter as a substring (grafana/loki#23892), which a
+  prefix like that address survives.
 - Retention is 400 days for metrics and logs, so week-over-week and
   month-over-month comparisons work.
 - Loki refuses a log query whose window or `[range]` passes 45 days. Reach
