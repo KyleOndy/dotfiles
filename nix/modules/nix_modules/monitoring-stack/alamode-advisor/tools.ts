@@ -341,6 +341,17 @@ function formatLokiResult(data: { resultType: string; result: any }): string {
   return data.result.length === 0 ? text + NO_STREAM_HINT : text;
 }
 
+// VictoriaMetrics answers a metric name that does not exist exactly as it
+// answers a selector with no series now, and the model misspells names its
+// instructions spell out, such as unpoller's `intenet`.
+const NO_SERIES_HINT =
+  "\nA metric name that does not exist returns this too. Check the name with metric_labels before reading this as none.";
+
+function formatPromResult(data: { resultType: string; result: any }): string {
+  const text = formatQueryResult(data);
+  return data.result.length === 0 ? text + NO_SERIES_HINT : text;
+}
+
 function limitReached(
   data: { resultType: string; result: any },
   limit: number,
@@ -574,7 +585,7 @@ export default function (pi: ExtensionAPI) {
           { query: params.query, time: String(time) },
           signal,
         );
-        return result(formatQueryResult(json.data));
+        return result(formatPromResult(json.data));
       }
       const { start, end, step } = parseRange({
         ...params,
@@ -586,7 +597,7 @@ export default function (pi: ExtensionAPI) {
         { query: params.query, start: String(start), end: String(end), step },
         signal,
       );
-      return result(formatQueryResult(json.data));
+      return result(formatPromResult(json.data));
     },
   });
 
@@ -728,9 +739,8 @@ export default function (pi: ExtensionAPI) {
         times,
         logs ? 0 : undefined,
       );
-      return result(
-        logs && json.data.result.length === 0 ? text + NO_STREAM_HINT : text,
-      );
+      if (json.data.result.length > 0) return result(text);
+      return result(text + (logs ? NO_STREAM_HINT : NO_SERIES_HINT));
     },
   });
 
