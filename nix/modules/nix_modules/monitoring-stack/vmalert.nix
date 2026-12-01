@@ -391,7 +391,7 @@ in
             # Each app's System > Status page: download client unreachable,
             # root folder missing, import lists failing. UpdateCheck is noise
             # where nixpkgs picks the version; the two indexer status checks
-            # flap with Prowlarr's own backoff, and ProwlarrIndexersUnavailable
+            # flap with Prowlarr's own backoff, and ProwlarrIndexerDown
             # covers indexers instead.
             - alert: ArrHealthIssue
               expr: max by (host, job, source, type, message, wikiurl) (max_over_time({__name__=~"(sonarr|radarr|lidarr|prowlarr|bazarr)_system_health_issues",source!~"UpdateCheck|IndexerStatusCheck|IndexerLongTermStatusCheck"}[1h])) == 1
@@ -422,6 +422,20 @@ in
               annotations:
                 summary: "Prowlarr has more than half its indexers unavailable"
                 description: "Searches and RSS reach too few indexers for grabs to work. Usually an expired API key or an indexer outage; see https://prowlarr.tiger.infra.ondy.org/settings/indexers"
+
+            # ProwlarrIndexersUnavailable needs more than half out, which with
+            # two indexers means both. exportarr writes a series only for an
+            # indexer that is out, and Prowlarr's backoffs after a transient
+            # failure last minutes.
+            - alert: ProwlarrIndexerDown
+              expr: max by (host, indexer) (prowlarr_indexer_unavailable) == 1
+              for: 2h
+              labels:
+                severity: warning
+                service: prowlarr
+              annotations:
+                summary: "Prowlarr indexer {{ $labels.indexer }} has been unavailable for 2 hours"
+                description: "Prowlarr keeps backing {{ $labels.indexer }} off, so searches and RSS reach only the other indexers, and the *arrs log its refusals as 429 API Request Limit reached. An IndexerAuthException in journalctl -u prowlarr on tiger means the account or API key; see https://prowlarr.tiger.infra.ondy.org/settings/indexers"
 
             - alert: SABnzbdQueueHigh
               expr: sabnzbd_queue_length > 20
