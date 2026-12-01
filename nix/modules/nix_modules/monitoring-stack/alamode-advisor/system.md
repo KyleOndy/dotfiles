@@ -262,8 +262,10 @@ to skip it.
   start comes from its journal line, never from two metric samples hours
   apart. The `alerts` tool's 24h list gives the first time seen firing
   inside the window, so a first time at the window's start means the alert
-  was already firing: read `ALERTS{alertname="<name>"}` from before the
-  window for its start and write "firing since <time>".
+  was already firing: read `ALERTS{alertname="<name>",alertstate="firing"}`
+  from before the window for its start and write "firing since <time>".
+  The `pending` series and a rule's `activeAt` start when the condition
+  began, one `for:` earlier.
 - Throughput comes from a byte counter's increase, never from one sample of
   a rate gauge. A raidz pool's allocated bytes include parity, so data
   written comes from the datasets, not the pool.
