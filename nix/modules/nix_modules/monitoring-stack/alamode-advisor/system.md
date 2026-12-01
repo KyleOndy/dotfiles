@@ -121,10 +121,14 @@ host. Suggesting a command Kyle could run to look closer is fine.
   `sabnzbd_queue_warnings` counts SABnzbd's GUI warning list, not queue
   items, and stays up until it restarts. `sabnzbd_server_articles_success`
   holds failed articles: SABnzbd's API publishes its failure count under
-  that name. exportarr's `sonarr_queue_total` (and radarr's, lidarr's) is
+  that name. SABnzbd fetches one server's missing articles from the next,
+  so failures on one server alone do not fail a download. exportarr's
+  `sonarr_queue_total` (and radarr's, lidarr's) is
   one series per app, the whole queue's length, labelled with its last
   record's state, so never filter or sum it on `download_state`;
-  `arr_queue_janitor_blocked` counts what is stuck.
+  `arr_queue_janitor_blocked` counts what is stuck. Each item's reason is
+  the app's own, in the janitor's lines, so read
+  `{unit="arr-queue-janitor.service"} |= "stuck:"` before naming a cause.
 - Deploys restart only the units they change; the rest keep running across
   the switch. Before tying a unit's line to a deploy, find that unit's
   `Started` line at the deploy (below). `system_activation_timestamp_seconds`

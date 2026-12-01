@@ -81,6 +81,8 @@ outside that range, and say how far.
      and disk.
    - rests on lines you did not read this run. It goes under Not checked
      instead.
+   - is about an alert firing now, which its own triage covers. Name it
+     under Checked without spending queries on it.
    - you concluded is not a fault, such as the restarts and errors a
      deploy explains.
    - is one `alamode-advisor tool-error` line. That run's model wrote the

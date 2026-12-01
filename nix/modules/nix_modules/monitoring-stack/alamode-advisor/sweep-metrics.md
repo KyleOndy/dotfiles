@@ -108,6 +108,8 @@ that start, not a trend.
      and disk.
    - rests on a value you did not query this run. It goes under Not checked
      instead.
+   - is about an alert firing now, which its own triage covers. Name it
+     under Checked without spending queries on it.
 
    Name what you dropped, and why, under Checked. Then recheck what
    earlier sweeps got wrong: a hwmon chip's name comes from
