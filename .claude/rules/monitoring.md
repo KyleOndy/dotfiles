@@ -38,8 +38,10 @@ cogsworth and trex send the matching credentials from sops key
 Loopback callers bypass all of this: vmalert's notifier and tiger's upssched
 dispatcher post to `127.0.0.1:9093` directly.
 
-Caddy terminates TLS and provisions its own certs, so `security.acme` is not
-involved.
+Caddy terminates TLS with certs that `security.acme` orders over Route53
+DNS-01 (one `acme-order-renew-<cert>` unit per cert), and reloads on renewal.
+Stock Caddy has no DNS-01 provider, and `auto_https disable_certs` stops it
+ordering certs itself.
 
 ### SMTP
 

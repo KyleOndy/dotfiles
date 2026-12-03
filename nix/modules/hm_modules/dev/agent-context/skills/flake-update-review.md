@@ -130,27 +130,15 @@ the daemon and client both moved.
 ## 7. Verify
 
 The command in `.pi/verify.json`, started back in step 2, builds both darwin
-closures and the repo's checks. It builds nothing for the Linux hosts, so two
-breakages it cannot see get their own builds:
+closures and the repo's checks. It builds nothing for the Linux hosts, so
+check whether Hydra built the zfs module against the new kernel. `will be
+fetched` means it did. `will be built` is a deploy risk, so build it.
 
-- **caddy moved**: `caddy.withPlugins` in
-  `nix/modules/nix_modules/caddyReverseProxy.nix` pins a hash of caddy's
-  vendored modules, and a new caddy version changes them. Build it on the
-  tiger builder (about a minute). A hash mismatch prints the hash to paste in.
-
-  ```bash
-  nix build --impure --no-link '.#nixosConfigurations.tiger.config.services.caddy.package'
-  ```
-
-- **linux moved**: check whether Hydra built the zfs module against the new
-  kernel. `will be fetched` means it did. `will be built` is a deploy risk, so
-  build it.
-
-  ```bash
-  nix build --impure --dry-run \
-    '.#nixosConfigurations.tiger.config.boot.zfs.modulePackage' \
-    '.#nixosConfigurations.pika.config.boot.zfs.modulePackage'
-  ```
+```bash
+nix build --impure --dry-run \
+  '.#nixosConfigurations.tiger.config.boot.zfs.modulePackage' \
+  '.#nixosConfigurations.pika.config.boot.zfs.modulePackage'
+```
 
 For a full Linux dry run, offer `make deploy-rs-all-dry` rather than running
 it, since it needs the cogsworth ssh key and takes a while.

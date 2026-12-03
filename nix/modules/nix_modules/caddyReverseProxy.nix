@@ -8,13 +8,6 @@ with lib;
 let
   cfg = config.systemFoundry.caddyReverseProxy;
 
-  # Custom Caddy build with Route53 DNS plugin for ACME DNS-01 challenge.
-  # To get the correct hash: build once with lib.fakeHash, read the hash from the error, update here.
-  caddyWithPlugins = pkgs.caddy.withPlugins {
-    plugins = [ "github.com/caddy-dns/route53@v1.6.2" ];
-    hash = "sha256-/G82qaQUcNaCSmSHWnyOIYbK+K6oHHUHWEpR+4lke54=";
-  };
-
   enabledSites = filterAttrs (_: s: s.enable) cfg.sites;
   anySiteEnabled = enabledSites != { };
 
@@ -165,7 +158,14 @@ let
     ) infraSites
   );
 
-  # One entry per cert Caddy obtains, as "<label> <sni>". The wildcard is
+  # Stock Caddy has no DNS-01 provider compiled in, so lego orders these. A
+  # cert name becomes a unit name, which cannot hold the wildcard's `*`.
+  acmeCerts =
+    optionalAttrs hasInfraSites { ${cfg.infraDomain}.domain = "*.${cfg.infraDomain}"; }
+    // mapAttrs (_: site: { inherit (site) extraDomainNames; }) externalSites
+    // listToAttrs (map (p: nameValuePair p.name { }) publicAliasSites);
+
+  # One entry per cert Caddy serves, as "<label> <sni>". The wildcard is
   # reached through any one name it covers.
   certProbes =
     optional hasInfraSites "*.${cfg.infraDomain} ${head (attrNames infraSites)}"
@@ -346,12 +346,25 @@ in
       }
     ];
 
+    security.acme = {
+      acceptTerms = true;
+      certs = mapAttrs (
+        _: cert:
+        cert
+        // {
+          inherit (cfg.acme) email;
+          dnsProvider = "route53";
+          environmentFile = config.sops.secrets.${cfg.acme.credentialsSecret}.path;
+        }
+      ) acmeCerts;
+    };
+
     services.caddy = {
       enable = true;
-      package = caddyWithPlugins;
 
-      # Global block: ACME email, Route53 DNS-01 challenge, Prometheus metrics
-      # endpoint. `per_host` is deliberately absent: it labels series with the
+      # `disable_certs` stops Caddy ordering a cert for a vhost without
+      # useACMEHost, so that vhost fails TLSCertProbeFailing instead.
+      # `per_host` is deliberately absent: it labels series with the
       # raw request Host, which on a public :443 grows a permanent series for
       # every header a scanner sends. Per-site traffic comes from the access
       # logs in Loki instead.
@@ -361,8 +374,7 @@ in
       # address from the config it loads. Metrics get a loopback site with no
       # log block, which keeps scrapes out of the access logs Alloy ships.
       globalConfig = ''
-        email ${cfg.acme.email}
-        acme_dns route53
+        auto_https disable_certs
         metrics
         admin unix//run/caddy/admin.sock
       '';
@@ -377,6 +389,7 @@ in
         # One wildcard vhost for all infra-domain sites (*.<infraDomain>)
         (optionalAttrs hasInfraSites {
           "*.${cfg.infraDomain}" = {
+            useACMEHost = cfg.infraDomain;
             logFormat = accessLogFormat "*.${cfg.infraDomain}";
             extraConfig = wildcardVhostBody;
           };
@@ -384,6 +397,7 @@ in
 
         # Individual vhosts for non-infra external sites (e.g. www.kyleondy.com)
         (mapAttrs (_name: site: {
+          useACMEHost = _name;
           serverAliases = site.extraDomainNames;
           logFormat = accessLogFormat _name;
           extraConfig = mkSiteBody _name site;
@@ -394,6 +408,7 @@ in
           map (pair: {
             name = pair.name;
             value = {
+              useACMEHost = pair.name;
               logFormat = accessLogFormat pair.name;
               extraConfig = mkSiteBody pair.name pair.value.site;
             };
@@ -416,13 +431,6 @@ in
       ];
     };
 
-    # Route53 credentials for ACME DNS-01 (read by systemd as root before privilege drop)
-    systemd.services.caddy.serviceConfig = {
-      EnvironmentFile = config.sops.secrets.${cfg.acme.credentialsSecret}.path;
-      RuntimeDirectory = "caddy";
-      RuntimeDirectoryMode = "0700";
-    };
-
     # `mode 640` only governs files Caddy creates from here on. Logs already on
     # disk keep the 0600 they were opened with until they roll.
     systemd.tmpfiles.rules = [
@@ -432,30 +440,51 @@ in
     # the rename that replaces it.
     ++ optional textfileEnabled "z ${certTextfile} 0644 caddy textfile -";
 
-    systemd.services.caddy-cert-probe = mkIf textfileEnabled {
-      description = "Export expiry of the certs Caddy serves to node_exporter textfile";
-      after = [ "caddy.service" ];
-      serviceConfig = {
-        Type = "oneshot";
-        User = "caddy";
-        Group = "caddy";
-        SupplementaryGroups = [ "textfile" ];
-        ExecStart = getExe certProbeScript;
-        ReadWritePaths = [ monitoringCfg.nodeExporter.textfileDirectory ];
-        NoNewPrivileges = true;
-        CapabilityBoundingSet = "";
-        ProtectSystem = "strict";
-        ProtectHome = true;
-        PrivateTmp = true;
-        PrivateDevices = true;
-        RestrictAddressFamilies = [
-          "AF_INET"
-          "AF_INET6"
-        ];
-        IPAddressAllow = "localhost";
-        IPAddressDeny = "any";
+    systemd.services = {
+      caddy.serviceConfig = {
+        RuntimeDirectory = "caddy";
+        RuntimeDirectoryMode = "0700";
       };
-    };
+
+      caddy-cert-probe = mkIf textfileEnabled {
+        description = "Export expiry of the certs Caddy serves to node_exporter textfile";
+        after = [ "caddy.service" ];
+        serviceConfig = {
+          Type = "oneshot";
+          User = "caddy";
+          Group = "caddy";
+          SupplementaryGroups = [ "textfile" ];
+          ExecStart = getExe certProbeScript;
+          ReadWritePaths = [ monitoringCfg.nodeExporter.textfileDirectory ];
+          NoNewPrivileges = true;
+          CapabilityBoundingSet = "";
+          ProtectSystem = "strict";
+          ProtectHome = true;
+          PrivateTmp = true;
+          PrivateDevices = true;
+          RestrictAddressFamilies = [
+            "AF_INET"
+            "AF_INET6"
+          ];
+          IPAddressAllow = "localhost";
+          IPAddressDeny = "any";
+        };
+      };
+    }
+    # lego passes AWS no region unless one is set, and the SDK refuses to
+    # resolve even Route53's global endpoint without one ("Invalid
+    # Configuration: Missing Region"). A region in the credentials file wins.
+    # The public *.<infraDomain> CNAME also matches _acme-challenge, and lego
+    # would follow it to home.1ella.com, which is not in Route53.
+    // mapAttrs' (
+      name: _:
+      nameValuePair "acme-order-renew-${name}" {
+        environment = {
+          AWS_REGION = "us-east-1";
+          LEGO_DISABLE_CNAME_SUPPORT = "true";
+        };
+      }
+    ) acmeCerts;
 
     systemd.timers.caddy-cert-probe = mkIf textfileEnabled {
       wantedBy = [ "timers.target" ];

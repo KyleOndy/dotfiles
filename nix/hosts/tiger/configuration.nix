@@ -2422,7 +2422,7 @@ in
 
   sops.secrets = {
     apps_ondy_org_route53 = {
-      # read by systemd as root (EnvironmentFile) before caddy drops privileges
+      # read by systemd as root (EnvironmentFile) for the acme-order-renew units
       mode = "0400";
     };
     # AWS creds (svc.ddns) for the Route53 DDNS updater. EnvironmentFile format:
