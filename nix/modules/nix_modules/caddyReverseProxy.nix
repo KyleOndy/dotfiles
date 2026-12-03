@@ -12,7 +12,7 @@ let
   # To get the correct hash: build once with lib.fakeHash, read the hash from the error, update here.
   caddyWithPlugins = pkgs.caddy.withPlugins {
     plugins = [ "github.com/caddy-dns/route53@v1.6.2" ];
-    hash = "sha256-tDFYgWalHKeN/TGqI3o4FBAnWb0GDo4oNEiwZ3yhZPM=";
+    hash = "sha256-/G82qaQUcNaCSmSHWnyOIYbK+K6oHHUHWEpR+4lke54=";
   };
 
   enabledSites = filterAttrs (_: s: s.enable) cfg.sites;
