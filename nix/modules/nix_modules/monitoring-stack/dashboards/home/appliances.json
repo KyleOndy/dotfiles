@@ -17,7 +17,7 @@
       "description": "Whether tiger's scrape reaches each plug. Offline for 2 minutes on the sump pump is SumpPumpOffline; for the others, 5 minutes is InstanceDown.",
       "gridPos": {
         "h": 4,
-        "w": 8,
+        "w": 6,
         "x": 0,
         "y": 0
       },
@@ -68,8 +68,8 @@
       "description": "Instantaneous draw at each outlet, a 10 s average on the plug. Readings under 3 W show as 0.",
       "gridPos": {
         "h": 4,
-        "w": 8,
-        "x": 8,
+        "w": 6,
+        "x": 6,
         "y": 0
       },
       "datasource": {
@@ -106,8 +106,8 @@
       "description": "kWh each outlet used over the last 24 hours. Energy per Day below only shows a day once it has closed.",
       "gridPos": {
         "h": 4,
-        "w": 8,
-        "x": 16,
+        "w": 6,
+        "x": 12,
         "y": 0
       },
       "datasource": {
@@ -134,6 +134,44 @@
         "defaults": {
           "unit": "kwatth",
           "decimals": 2
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Laundry Runs",
+      "description": "Washer and dryer runs over the dashboard's time range. A run is time above 100 W, and a pause under 10 minutes stays part of it. The washer reads 0 to 8 W for up to 7 minutes while filling and between strokes, and two washer loads have started 12 minutes apart. A run already going when the range starts is not counted. A range over 69 days fails on the VictoriaMetrics subquery point limit.",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "WITH (p = esphome_sensor_value{job=\"esphome\",host=~\"washer|dryer\",id=\"power\"}) sum_over_time(((max_over_time(p[10m]) > bool 100) > bool (max_over_time(p[10m] offset 1m) > bool 100))[$__range:1m])",
+          "instant": true,
+          "legendFormat": "{{host}}"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0
         },
         "overrides": []
       }
