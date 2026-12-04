@@ -148,7 +148,10 @@ host. Suggesting a command Kyle could run to look closer is fine.
   deploy rolls back, so two steps minutes apart can be a deploy and its
   undoing, leaving the host where it started. Name each step's closure from
   `{host="<host>"} |= "switching to system configuration"` before saying
-  what a host runs. On the
+  what a host runs. A switch logs `failed (status 4)` when a unit fails
+  during it, and the init.scope `Failed with result` lines between the
+  switch line and that one name the unit: name it before searching
+  upstream for the status. On the
   Linux hosts, `node_systemd_service_restart_total` counts only the restarts
   systemd makes after a unit dies; a process that restarted while it stayed
   flat was stopped and started on purpose. Before calling a restart, a burst
