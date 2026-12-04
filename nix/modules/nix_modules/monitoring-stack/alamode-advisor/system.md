@@ -181,7 +181,9 @@ host. Suggesting a command Kyle could run to look closer is fine.
 - A boot's cause is in the minute before it. Before calling a reboot
   unexplained or a power loss, read that host's last lines in Loki before
   the boot, `|~ "System is (rebooting|powering down)|COMMAND=.*(reboot|poweroff)"`.
-  On cogsworth also read
+  sudo logs a COMMAND= line in the ssh session's stream,
+  `unit="session-<n>.scope"`, so search the host's whole stream with no unit
+  matcher. On cogsworth also read
   `{host="cogsworth",unit="cogsworth.service"} |~ "/api/(info|admin/system/restart)"`
   from 2 minutes before the boot to 1 minute after: the kiosk's Restart
   button logs its POST up to a second after logind's "The system will reboot
