@@ -1,24 +1,6 @@
 { lib, ... }:
 with lib;
 {
-  imports = [
-    ./victoriametrics.nix
-    ./loki.nix
-    ./grafana.nix
-    ./alertmanager.nix
-    ./vmalert.nix
-    ./vmagent.nix
-    ./alloy.nix
-    ./node_exporter.nix
-    ./zfs_exporter.nix
-    ./exportarr.nix
-    ./arr-queue-janitor.nix
-    ./audio-language.nix
-    ./jellyfin-exporter.nix
-    ./unpoller.nix
-    ./alamode-advisor.nix
-  ];
-
   options.systemFoundry.monitoringStack = {
     enable = mkEnableOption "VictoriaMetrics-based monitoring stack";
 

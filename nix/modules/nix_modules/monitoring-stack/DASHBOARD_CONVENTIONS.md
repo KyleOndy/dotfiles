@@ -16,7 +16,6 @@ This document outlines the conventions and best practices for creating and maint
   - [Dashboard Not Updating](#dashboard-not-updating)
   - [Template Variable Shows No Values](#template-variable-shows-no-values)
   - [Exporter Metric Naming Mismatches](#exporter-metric-naming-mismatches)
-  - [VictoriaMetrics Regex Quirks](#victoriametrics-regex-quirks)
   - [State-Based Metrics](#state-based-metrics-node_systemd_unit_state)
 
 ## Label Naming
@@ -63,8 +62,7 @@ This document outlines the conventions and best practices for creating and maint
 
 - `job` - Type of metrics (node, caddy, zfs, etc.)
 - `pool` - ZFS pool name (storage, scratch, etc.)
-- `service` - alert label set by the vmalert and Grafana rules; no series
-  carries it
+- `service` - alert label set by the vmalert rules; no series carries it
 - `name` - systemd unit on `node_systemd_*`, UniFi device on `unpoller_*`,
   dataset on `zfs_dataset_used_bytes`
 - `dataset` - dataset on `zfs_dataset_snapshot_count` and
@@ -545,37 +543,6 @@ When importing dashboards from grafana.com or updating exporters, metric names m
 
 3. Verify JSON is still valid: `jq . < dashboard.json`
 4. Deploy and test
-
-### VictoriaMetrics Regex Quirks
-
-**Issue**: VictoriaMetrics doesn't handle escaped dots in regex patterns correctly.
-
-**Symptoms:**
-
-- Dashboard shows "No data" despite metrics existing
-- Queries work in Prometheus but not VictoriaMetrics
-- Pattern like `name=~".*\\.service"` returns 0 results
-
-**Root Cause**: VictoriaMetrics interprets `\\.` differently than Prometheus. Use unescaped `.` instead.
-
-**Solution:**
-
-```bash
-# Bad - doesn't work in VictoriaMetrics
-node_systemd_unit_state{name=~".*\\.service"}
-
-# Good - works in VictoriaMetrics
-node_systemd_unit_state{name=~".*.service"}
-```
-
-**Note**: `.` matches any character in regex, not just literal dot. This is usually fine for metric filtering, but be aware of the difference.
-
-**How to fix in dashboard JSON:**
-
-```bash
-# Replace escaped dots with unescaped dots (JSON doubles each backslash)
-sed -i 's/\\\\\\\\\.service/.service/g' dashboard.json
-```
 
 ### State-Based Metrics (node_systemd_unit_state)
 

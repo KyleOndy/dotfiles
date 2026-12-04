@@ -69,10 +69,7 @@ in
             type = "alertmanager";
             access = "proxy";
             url = "http://${config.systemFoundry.monitoringStack.alertmanager.listenAddress}:${toString config.systemFoundry.monitoringStack.alertmanager.port}";
-            jsonData = {
-              implementation = "prometheus";
-              handleGrafanaManagedAlerts = true;
-            };
+            jsonData.implementation = "prometheus";
           }
         ];
         dashboards.settings = {
@@ -90,61 +87,6 @@ in
               };
             }
           ];
-        };
-        alerting = {
-          contactPoints.settings = {
-            apiVersion = 1;
-            contactPoints = [
-              {
-                orgId = 1;
-                name = "email";
-                receivers = [
-                  {
-                    uid = "email-kyle";
-                    type = "email";
-                    settings = {
-                      addresses = "kyle@ondy.org";
-                    };
-                    disableResolveMessage = false;
-                  }
-                ];
-              }
-            ];
-          };
-          policies.settings = {
-            apiVersion = 1;
-            policies = [
-              {
-                orgId = 1;
-                receiver = "email";
-                group_by = [
-                  "alertname"
-                  "grafana_folder"
-                ];
-                group_wait = "10s";
-                group_interval = "10s";
-                repeat_interval = "1h";
-              }
-            ];
-            resetPolicies = [ 1 ];
-          };
-          # The Jellyfin log alerts are vmalert rules over Loki recording rules
-          # (loki.nix, vmalert.nix), so they reach Alertmanager and the advisor.
-          # Grafana keeps a provisioned rule dropped from this file until a
-          # deleteRules entry names its uid.
-          rules.settings = {
-            apiVersion = 1;
-            deleteRules = [
-              {
-                orgId = 1;
-                uid = "jellyfin-transcode-failure";
-              }
-              {
-                orgId = 1;
-                uid = "jellyfin-playback-error";
-              }
-            ];
-          };
         };
       };
     };
