@@ -137,22 +137,16 @@ in
     # needs unprompted sudo rather than a scoped NOPASSWD rule.
     security.sudo.wheelNeedsPassword = false;
 
-    # Prevent critical services from restarting during activation.
+    # WireGuard stays up through activation: hosts with NFS mounts over
+    # WireGuard hang during daemon-reexec when the tunnel goes down, the NFS
+    # unmount blocks systemd. Both the interface and peer services must be
+    # pinned, removing a peer tears down the tunnel even when the interface
+    # stays up. Changes to them take effect on next reboot.
     #
-    # sshd: deploy-rs uses the SSH connection to confirm deployment. If sshd
-    # restarts, the connection drops, causing timeouts and automatic rollback.
-    #
-    # WireGuard: Hosts with NFS mounts over WireGuard hang during
-    # daemon-reexec when the tunnel goes down, the NFS unmount blocks systemd.
-    # Both the interface and peer services must be pinned, removing a peer tears
-    # down the tunnel even when the interface stays up.
-    #
-    # Changes to these services take effect on next reboot.
+    # sshd restarts on switch as nixpkgs ships it. KillMode=process leaves
+    # open sessions in their logind scopes, and deploy-rs confirms over a new
+    # connection, which a stale sshd refuses once glibc moves under PAM.
     systemd.services = {
-      sshd = {
-        restartIfChanged = false;
-        restartTriggers = lib.mkForce [ ];
-      };
       smartctl-exporter = {
         description = "Export SMART drive health to node_exporter textfile";
         serviceConfig = {
