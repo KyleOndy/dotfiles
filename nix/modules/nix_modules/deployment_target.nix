@@ -413,6 +413,10 @@ in
     };
 
     sops.defaultSopsFile = ../../secrets + "/${config.networking.hostName}.yaml";
+    # The activation script path asks for restartUnits through
+    # /run/nixos/activation-restart-list, which switch-to-configuration
+    # deprecates; the systemd unit calls systemctl itself.
+    sops.useSystemdActivation = true;
 
     # Off by default: these hosts sit behind the router, and every service
     # module already declares the ports it needs, so the firewall adds
