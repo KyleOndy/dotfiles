@@ -72,16 +72,14 @@ in
   # WiFi credentials from sops
   sops.secrets.home_wifi_ssid = { };
   sops.secrets.home_wifi_password = { };
-  # vmagent and alloy both run DynamicUser, so neither can be named as the
-  # owner; group-scoped via "monitoring-secrets" instead of world-readable (0444).
+  # vmagent and alloy each hold a LoadCredential copy taken at start.
   sops.secrets.monitoring_password = {
-    mode = "0440";
-    group = "monitoring-secrets";
     sopsFile = ../../secrets/shared-cogsworth-pika-trex.yaml;
+    restartUnits = [
+      "alloy.service"
+      "vmagent.service"
+    ];
   };
-  users.groups.monitoring-secrets = { };
-  systemd.services.alloy.serviceConfig.SupplementaryGroups = [ "monitoring-secrets" ];
-  systemd.services.vmagent.serviceConfig.SupplementaryGroups = [ "monitoring-secrets" ];
 
   # Deepgram API key for speech-to-text
   sops.secrets.cogsworth_deepgram_api_key = {

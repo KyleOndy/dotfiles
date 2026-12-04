@@ -60,6 +60,8 @@ in
       enable = true;
       remoteWrite = {
         url = cfg.remoteWriteUrl;
+        basicAuthUsername = mapNullable (b: b.username) cfg.basicAuth;
+        basicAuthPasswordFile = mapNullable (b: toString b.passwordFile) cfg.basicAuth;
       };
       prometheusConfig = {
         global = {
@@ -71,10 +73,6 @@ in
       # credential, and the only scrape of vmagent's own metrics is local.
       extraArgs = [
         "-httpListenAddr=127.0.0.1:8429"
-      ]
-      ++ optionals (cfg.basicAuth != null) [
-        "-remoteWrite.basicAuth.username=${cfg.basicAuth.username}"
-        "-remoteWrite.basicAuth.passwordFile=${toString cfg.basicAuth.passwordFile}"
       ];
     };
 

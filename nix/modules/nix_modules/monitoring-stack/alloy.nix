@@ -17,7 +17,7 @@ let
 
     basic_auth {
       username      = "${cfg.basicAuth.username}"
-      password_file = "${toString cfg.basicAuth.passwordFile}"
+      password_file = "/run/credentials/alloy.service/loki-password"
     }'';
 in
 {
@@ -80,12 +80,18 @@ in
 
   config = mkIf (parentCfg.enable && cfg.enable) {
     # The module runs alloy under DynamicUser, so log access is granted by
-    # supplementary group rather than by a static user's extraGroups. The
-    # list merges with the module's own "systemd-journal". caddyReverseProxy,
-    # not plain services.caddy, is what makes Caddy's logs group-readable.
-    systemd.services.alloy.serviceConfig.SupplementaryGroups =
-      optional config.services.jellyfin.enable "media"
-      ++ optional config.systemFoundry.caddyReverseProxy.enable "caddy";
+    # supplementary group rather than by a static user's extraGroups, and the
+    # push password arrives by LoadCredential. The group list merges with the
+    # module's own "systemd-journal". caddyReverseProxy, not plain
+    # services.caddy, is what makes Caddy's logs group-readable.
+    systemd.services.alloy.serviceConfig = {
+      SupplementaryGroups =
+        optional config.services.jellyfin.enable "media"
+        ++ optional config.systemFoundry.caddyReverseProxy.enable "caddy";
+      LoadCredential = optional (
+        cfg.basicAuth != null
+      ) "loki-password:${toString cfg.basicAuth.passwordFile}";
+    };
 
     services.alloy = {
       enable = true;

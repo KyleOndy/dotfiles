@@ -332,12 +332,14 @@ in
   };
 
   sops.secrets = {
-    # vmagent and alloy both run DynamicUser, so neither can be named as the
-    # owner; group-scoped rather than world-readable.
+    # Each reader holds a LoadCredential copy taken at start.
     monitoring_password = {
-      mode = "0440";
-      group = "monitoring-secrets";
       sopsFile = ../../secrets/shared-cogsworth-pika-trex.yaml;
+      restartUnits = [
+        "alloy.service"
+        "vmagent.service"
+        "pika-console.service"
+      ];
     };
 
     # awscli2 credentials INI files, one profile each, for the two IAM users
@@ -401,10 +403,6 @@ in
       Persistent = true;
     };
   };
-
-  users.groups.monitoring-secrets = { };
-  systemd.services.alloy.serviceConfig.SupplementaryGroups = [ "monitoring-secrets" ];
-  systemd.services.vmagent.serviceConfig.SupplementaryGroups = [ "monitoring-secrets" ];
 
   # Agent mode. Everything pushes outward, which is what works across the DMZ
   # boundary and what makes absence-based alerting possible when pika itself
