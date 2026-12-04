@@ -501,7 +501,8 @@ in
   #    `make iso-pika` builds a headless installer ISO for the case where
   #    there is no running Linux to kexec from. That path wants a monitor
   #    once, because the UEFI prefers whatever is already on the NVMe: F7 at
-  #    post picks the stick, DEL opens setup.
+  #    post picks the stick, DEL opens setup. trex builds that ISO on tiger,
+  #    the one install step that passes through it, so prefer kexec.
   #
   # 2. Partition the NVMe. Labels, because hardware-configuration.nix
   #    mounts by label:
