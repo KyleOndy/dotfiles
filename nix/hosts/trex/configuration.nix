@@ -114,6 +114,27 @@ in
   # `import <nixpkgs>`, to FlakeHub's nixpkgs-weekly.
   environment.variables.NIX_PATH = "nixpkgs=${config.nixpkgs.flake.source}";
 
+  # The system registry, which Nix reads ahead of the global one, so
+  # `nix shell nixpkgs#...` gets the same nixpkgs and every other global name
+  # stays. determinateNix.registry would also point flake-registry at this
+  # file, replacing the global registry with it.
+  environment.etc."nix/registry.json".text = builtins.toJSON {
+    version = 2;
+    flakes = [
+      {
+        from = {
+          type = "indirect";
+          id = "nixpkgs";
+        };
+        to = {
+          type = "path";
+          path = config.nixpkgs.flake.source;
+        };
+        exact = true;
+      }
+    ];
+  };
+
   # The daemon alamode sessions build through: no network for any build it
   # runs. home.nix hands its socket to alamode.
   systemFoundry.alamodeNixDaemon.enable = true;
