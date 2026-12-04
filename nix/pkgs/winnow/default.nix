@@ -26,9 +26,18 @@ python3.pkgs.buildPythonApplication rec {
   nativeBuildInputs = [ qt6.wrapQtAppsHook ];
   buildInputs = [ qt6.qtbase ];
 
-  # pytest-qt needs a Qt/X11 (or Qt/cocoa) environment; tests run manually
-  # via `nix develop` + `pytest`, not as part of the package build.
-  doCheck = false;
+  nativeCheckInputs = [
+    python3.pkgs.pytestCheckHook
+    python3.pkgs.pytest-qt
+  ];
+  # tests/test_ui moves files to the Trash and follows real file arrivals,
+  # which fail inside the darwin build sandbox, and one of them hangs.
+  enabledTestPaths = [ "tests/test_core" ];
+  # QFileSystemWatcher listens through FSEvents on darwin, and no event
+  # reaches a build inside the nix sandbox.
+  disabledTests = lib.optionals python3.stdenv.hostPlatform.isDarwin [
+    "test_file_event_reports_an_arrival"
+  ];
 
   meta = {
     description = "Fast photo viewer for culling JPEG photos";

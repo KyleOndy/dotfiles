@@ -565,8 +565,8 @@
           };
 
           # Dev shell for nix/pkgs/winnow: `nix develop .#winnow` then `pytest`,
-          # `ruff check .`, `ruff format .` per its README. Not part of the
-          # winnow package build (that stays doCheck = false there).
+          # `ruff check .`, `ruff format .` per its README. The package build
+          # runs tests/test_core only.
           winnow = pkgs.mkShell {
             buildInputs = [
               (pkgs.python3.withPackages (
