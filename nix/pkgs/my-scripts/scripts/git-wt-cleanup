@@ -88,16 +88,12 @@ get_worktree_info() {
 		has_changes=true
 	fi
 
-	# Check for unpushed commits
-	has_unpushed=false
-	local upstream
-	upstream=$(git -C "$path" rev-parse --abbrev-ref '@{upstream}' 2>/dev/null || echo "")
-	if [[ -n $upstream ]]; then
-		local unpushed_count
-		unpushed_count=$(git -C "$path" rev-list --count "$upstream..HEAD" 2>/dev/null || echo "0")
-		if [[ $unpushed_count -gt 0 ]]; then
-			has_unpushed=true
-		fi
+	# Unpushed means on no remote-tracking branch, which covers a detached
+	# HEAD and a branch whose upstream is unset or deleted. A count that
+	# fails reads as unpushed.
+	has_unpushed=true
+	if [[ $(git -C "$path" rev-list --count HEAD --not --remotes 2>/dev/null) == 0 ]]; then
+		has_unpushed=false
 	fi
 
 	# Output as delimited string for parsing
@@ -290,6 +286,8 @@ automated_cleanup() {
 
 	# Collect worktrees matching criteria
 	local to_remove=()
+	local default_branch
+	default_branch=$(get_default_branch)
 
 	for wt_path in "${worktrees[@]}"; do
 		local info
@@ -298,6 +296,10 @@ automated_cleanup() {
 
 		# Skip worktrees with uncommitted changes (safety check)
 		if [[ $has_changes == "true" ]]; then
+			continue
+		fi
+
+		if [[ $branch == "${default_branch#origin/}" ]]; then
 			continue
 		fi
 
@@ -458,6 +460,7 @@ Dry run:
 Safety:
   - Worktrees with uncommitted changes require confirmation or --force
   - Worktrees with unpushed commits are highlighted and require confirmation
+  - Unpushed means on no remote branch, so a squash-merged branch counts
   - Default branch worktrees are never automatically removed
   - Bare repository (.bare) is never touched
 
