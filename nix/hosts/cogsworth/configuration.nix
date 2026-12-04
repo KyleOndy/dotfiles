@@ -919,6 +919,9 @@ in
     };
   };
 
+  # Text renders in the DejaVu Sans that fontconfig carries by default.
+  fonts.packages = [ pkgs.noto-fonts-color-emoji ];
+
   # Cogsworth kiosk: Wayland (sway-unwrapped) + Chromium.
   environment.etc."cogsworth/sway.config".text = ''
     # Panel is physically landscape but mounted portrait; rotate 90° CW.
