@@ -29,8 +29,8 @@ in
       example = [ "/mnt/photos/personal/photos/archive" ];
       description = ''
         Directories holding an Immich External Library. Each is remounted
-        read-only inside the Immich services, so Immich can index the photos
-        but cannot write .xmp sidecars or delete originals.
+        read-only inside immich-server, so Immich can index the photos but
+        cannot write .xmp sidecars or delete originals.
 
         Immich has no application-level read-only mode: the `library` table
         carries no such flag, and upstream documents the Docker `:ro` mount
@@ -94,7 +94,7 @@ in
     ];
 
     # Enforce read-only access to external libraries in the service sandbox.
-    # systemd remounts these paths read-only inside each unit's mount
+    # systemd remounts these paths read-only inside the unit's mount
     # namespace, so the kernel refuses writes no matter what Immich attempts
     # or what the POSIX permissions would otherwise permit. This is the
     # declarative equivalent of Docker's `:ro`, and unlike a file ACL it does
@@ -104,20 +104,14 @@ in
     # trashes assets whose files have gone missing, so if the dataset backing
     # a library fails to mount, a scan would sweep the entire library into the
     # trash. Refusing to start is the safe failure.
+    #
+    # immich-machine-learning needs neither: immich-server reads each file
+    # and posts its bytes, so machine learning never opens a library path.
+    # https://github.com/immich-app/immich/blob/v3.4.2/server/src/repositories/machine-learning.repository.ts#L228-L241
     systemd.services.immich-server = mkIf (cfg.externalLibraryPaths != [ ]) {
       serviceConfig.ReadOnlyPaths = cfg.externalLibraryPaths;
       unitConfig.RequiresMountsFor = cfg.externalLibraryPaths;
     };
-
-    systemd.services.immich-machine-learning =
-      mkIf (cfg.externalLibraryPaths != [ ] && config.services.immich.machine-learning.enable)
-        {
-          serviceConfig.ReadOnlyPaths = cfg.externalLibraryPaths;
-          unitConfig.RequiresMountsFor = cfg.externalLibraryPaths;
-        };
-
-    # Grant the immich user access to the iGPU's render node
-    users.users.immich.extraGroups = [ "render" ];
 
     systemFoundry.caddyReverseProxy.sites."${cfg.domainName}" =
       mkIf config.systemFoundry.caddyReverseProxy.enable
