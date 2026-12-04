@@ -171,7 +171,7 @@
         })
 
         # zsh-histdb loses history when several shells are open. Both bugs are
-        # upstream at 90a6c10, the packaged revision, each with a fix that was
+        # upstream at 27b719a, the packaged revision, each with a fix that was
         # proposed and closed unmerged. af7c2ce moved writes to a per-shell
         # sqlite3 pipe without the `.timeout 1000` b20e9bb had added, so a
         # concurrent write is discarded rather than retried (issues 103, 143);
@@ -338,7 +338,6 @@
                     dotfiles-worktree = dotfilesWorktree;
                     inherit inputs;
                   };
-                  # Include desktop modules for cross-platform validation
                   sharedModules =
                     hmCoreModules
                     ++ [ nixCatsHomeModule ]
