@@ -255,8 +255,6 @@ in
       "karabiner-elements" # applies the Kensington trackball remapping, see home.nix
       "shottr" # screenshot tool the trackball buttons trigger
     ];
-    taps = [ ];
-    brews = [ ];
   };
 
   # Report metrics to tiger, darwin-native equivalent of the NixOS

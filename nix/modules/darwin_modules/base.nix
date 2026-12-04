@@ -30,7 +30,7 @@
       # the daemon build as root. The daemon answers `trusted: false` to the
       # human too; darwin-rebuild runs under sudo, so switching is unaffected,
       # and a per-invocation --option on a restricted setting is refused.
-      trusted-users = [ "root" ];
+      trusted-users = lib.mkForce [ "root" ];
       # Nix and Determinate's module both default this to false on darwin,
       # which leaves a build unconfined as _nixbld with the whole network.
       # Fixed-output builds keep the network either way;
@@ -66,7 +66,6 @@
       # stale version whose upstream asset was pulled (brew bundle otherwise
       # runs with HOMEBREW_NO_AUTO_UPDATE=1).
       autoUpdate = lib.mkDefault true;
-      upgrade = lib.mkDefault false;
       cleanup = lib.mkDefault "zap";
     };
   };
