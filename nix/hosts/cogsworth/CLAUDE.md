@@ -151,4 +151,6 @@ Frontend rendering optimizations (body noise → WebP, external SVG dividers, pr
 
 deploy-rs sets `fastConnection = false` for cogsworth in `flake.nix`, because
 it is on WiFi. `make sdcard-cogsworth` is only for a fresh card or an
-unbootable Pi.
+unbootable Pi. It writes the image to `SDCARD_IMG` (default
+`~/cogsworth-sd.img`), outside the store, with the private ssh host key that
+sops-nix decrypts with, so delete it once the card is written.

@@ -295,26 +295,15 @@ in
     useTmpfs = true;
   };
 
-  # Embed SSH host keys in SD image
-  # NOTE: SSH key must be in image before boot because sops-nix uses it to decrypt other secrets.
-  # The key is decrypted locally by the Makefile and passed via COGSWORTH_SSH_KEY env var
-  # to avoid needing sops keys in the (potentially remote) build sandbox.
-  sdImage.populateRootCommands =
-    let
-      # Read decrypted private key from environment (requires --impure)
-      privateKeyContent = builtins.getEnv "COGSWORTH_SSH_KEY";
-    in
-    lib.mkAfter ''
-      mkdir -p ./files/etc/ssh
-      # Write private key from environment variable
-      cat > ./files/etc/ssh/ssh_host_ed25519_key <<'EOF'
-      ${privateKeyContent}
-      EOF
-      # Copy public key from store
-      cp ${./keys/ssh_host_ed25519_key.pub} ./files/etc/ssh/ssh_host_ed25519_key.pub
-      chmod 600 ./files/etc/ssh/ssh_host_ed25519_key
-      chmod 644 ./files/etc/ssh/ssh_host_ed25519_key.pub
-    '';
+  # sops-nix decrypts every other secret with the ssh host key, so the card
+  # needs it before the first boot. Only the public half goes in here: the
+  # build's inputs and output are world-readable in the store, so
+  # `make sdcard-cogsworth` writes the private key into a copy of the image.
+  sdImage.populateRootCommands = lib.mkAfter ''
+    mkdir -p ./files/etc/ssh
+    cp ${./keys/ssh_host_ed25519_key.pub} ./files/etc/ssh/ssh_host_ed25519_key.pub
+    chmod 644 ./files/etc/ssh/ssh_host_ed25519_key.pub
+  '';
 
   # config.txt settings (managed by nixos-raspberrypi; boot fundamentals are set by the module)
   hardware.raspberry-pi.config.all = {

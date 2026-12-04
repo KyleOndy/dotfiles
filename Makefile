@@ -207,13 +207,29 @@ info: ## Print information about the system
 	@echo "Current generation's largest dependencies:"
 	@du -shc $$(nix-store -qR "$$(realpath /var/run/current-system)") | sort -hr | head -n 11
 
+# cogsworth's ssh host key is its sops identity, so the card needs it before
+# the first boot, but whatever the image build reads lands world-readable in
+# the store. So debugfs writes it into the root partition of a copy, found
+# from the second MBR entry's start sector. debugfs exits 0 when a command
+# fails, hence the read back.
+SDCARD_IMG ?= $(HOME)/cogsworth-sd.img
 .PHONY: sdcard-cogsworth
-sdcard-cogsworth: ## Build cogsworth SD card image with WiFi
-	@echo "Decrypting SSH host key locally..."
-	@export COGSWORTH_SSH_KEY=$$(sops -d nix/hosts/cogsworth/keys/ssh_host_ed25519_key.sops) && \
-		echo "Building SD image (this takes a while)..." && \
-		$(NIX_BUILD) $(IMPURE) .#nixosConfigurations.cogsworth.config.system.build.sdImage && \
-		echo "Done! Image at: result/sd-image/"
+sdcard-cogsworth: ## Build cogsworth's SD card image at SDCARD_IMG, ssh host key included
+	@set -eu; umask 077; \
+	tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	echo "Decrypting cogsworth's ssh host key..."; \
+	sops -d nix/hosts/cogsworth/keys/ssh_host_ed25519_key.sops >"$$tmp/key"; \
+	echo "Building SD image (this takes a while)..."; \
+	$(NIX_BUILD) $(IMPURE) --out-link "$$tmp/result" .#nixosConfigurations.cogsworth.config.system.build.sdImage; \
+	install -m 600 "$$tmp"/result/sd-image/*.img "$(SDCARD_IMG)"; \
+	start=$$(od -An -t u4 -j 470 -N 4 "$(SDCARD_IMG)"); \
+	root="$(SDCARD_IMG)?offset=$$((start * 512))"; \
+	debugfs=$$(nix build --inputs-from . --no-link --print-out-paths nixpkgs#e2fsprogs.bin)/bin/debugfs; \
+	printf '%s\n' "write $$tmp/key /etc/ssh/ssh_host_ed25519_key" \
+	  "sif /etc/ssh/ssh_host_ed25519_key mode 0100600" | "$$debugfs" -w -f - "$$root"; \
+	"$$debugfs" -R "cat /etc/ssh/ssh_host_ed25519_key" "$$root" 2>/dev/null | cmp -s - "$$tmp/key" || \
+	  { echo "error: the ssh host key did not land in $(SDCARD_IMG)" >&2; exit 1; }; \
+	echo "Done! Image at $(SDCARD_IMG). It holds cogsworth's private ssh host key: delete it once the card is written."
 
 # x86_64-linux, and trex has no local x86_64 builder, so this runs on tiger
 # and copies ~1GB back.
