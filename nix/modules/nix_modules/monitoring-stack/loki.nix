@@ -182,15 +182,6 @@ in
       description = "Domain name for Loki (defaults to loki.{parent domain})";
     };
 
-    alertmanagerUrl = mkOption {
-      type = types.str;
-      default = "http://127.0.0.1:9093";
-      description = ''
-        Alertmanager the ruler notifies. Loopback, which is what lets it skip
-        the basic auth Caddy puts in front of the Alertmanager UI.
-      '';
-    };
-
     remoteWriteUrl = mkOption {
       type = types.str;
       default = "http://127.0.0.1:8428/api/v1/write";
@@ -227,17 +218,7 @@ in
           replication_factor = 1;
         };
 
-        ingester = {
-          lifecycler = {
-            ring = {
-              kvstore = {
-                store = "inmemory";
-              };
-              replication_factor = 1;
-            };
-          };
-          chunk_retain_period = "1m";
-        };
+        ingester.chunk_retain_period = "1m";
 
         schema_config = {
           configs = [
@@ -277,17 +258,9 @@ in
           max_query_range = "45d";
         };
 
-        table_manager = {
-          retention_deletes_enabled = true;
-          retention_period = "${toString cfg.retentionPeriod}d";
-        };
-
         compactor = {
           working_directory = "/var/lib/loki/compactor";
-          compaction_interval = "10m";
           retention_enabled = true;
-          retention_delete_delay = "2h";
-          retention_delete_worker_count = 150;
           delete_request_store = "filesystem";
         };
 
@@ -300,11 +273,7 @@ in
           # Scratch space, created by loki itself under its own state dir.
           rule_path = "/var/lib/loki/ruler";
 
-          alertmanager_url = cfg.alertmanagerUrl;
-          enable_alertmanager_v2 = true;
           enable_api = true;
-
-          ring.kvstore.store = "inmemory";
 
           remote_write = {
             enabled = true;

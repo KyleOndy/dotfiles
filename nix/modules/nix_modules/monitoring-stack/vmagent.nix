@@ -75,11 +75,5 @@ in
         "-httpListenAddr=127.0.0.1:8429"
       ];
     };
-
-    # Provide SSL CA certificate bundle for HTTPS remote write with DynamicUser
-    # DynamicUser runs in an isolated environment without automatic access to system certs
-    systemd.services.vmagent.serviceConfig.Environment = [
-      "SSL_CERT_FILE=${config.environment.etc."ssl/certs/ca-certificates.crt".source}"
-    ];
   };
 }

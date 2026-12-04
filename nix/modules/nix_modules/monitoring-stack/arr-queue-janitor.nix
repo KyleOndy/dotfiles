@@ -243,7 +243,6 @@ in
       timerConfig = {
         OnBootSec = "15min";
         OnUnitActiveSec = "6h";
-        Persistent = true;
       };
     };
   };

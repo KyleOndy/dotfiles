@@ -1321,7 +1321,6 @@ in
       # adds cogsworth's own retry, tx-failed and beacon-loss counters.
       enabledCollectors = [
         "systemd"
-        "textfile"
         "wifi"
       ];
     };

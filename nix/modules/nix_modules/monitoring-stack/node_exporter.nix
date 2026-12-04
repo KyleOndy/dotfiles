@@ -27,10 +27,7 @@ in
 
     enabledCollectors = mkOption {
       type = types.listOf types.str;
-      default = [
-        "systemd"
-        "textfile"
-      ];
+      default = [ "systemd" ];
       description = "Additional collectors to enable beyond the defaults";
     };
 

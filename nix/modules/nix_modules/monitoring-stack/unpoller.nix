@@ -104,7 +104,6 @@ in
       prometheus = {
         # Bound to loopback: vmagent scrapes locally, nothing else needs it.
         http_listen = "127.0.0.1:${toString cfg.port}";
-        disable = false;
       };
 
       # Prometheus is the only output. Left enabled, the influxdb plugin
@@ -117,8 +116,6 @@ in
         pass = cfg.passwordFile;
         verify_ssl = cfg.verifySsl;
         save_dpi = cfg.saveDpi;
-        save_sites = true;
-        sites = "all";
       };
     };
   };
