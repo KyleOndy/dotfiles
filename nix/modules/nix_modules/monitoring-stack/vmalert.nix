@@ -698,9 +698,13 @@ in
                 summary: "Critical CPU load on {{ $labels.host }}"
                 description: "CPU load per core has been above 4 for 15 minutes on {{ $labels.host }}. Current load per core: {{ $value | printf \"%.2f\" }}"
 
+            # A host that idles near a threshold crosses it both ways for
+            # hours, and each dip would resolve the alert and mail it again
+            # as a new one 5 minutes later.
             - alert: HighMemoryUsage
               expr: (1 - ((node_memory_MemAvailable_bytes + (node_zfs_arc_size or node_memory_MemTotal_bytes * 0)) / node_memory_MemTotal_bytes)) > 0.85
               for: 5m
+              keep_firing_for: 15m
               labels:
                 severity: warning
               annotations:
@@ -710,6 +714,7 @@ in
             - alert: HighMemoryUsageCritical
               expr: (1 - ((node_memory_MemAvailable_bytes + (node_zfs_arc_size or node_memory_MemTotal_bytes * 0)) / node_memory_MemTotal_bytes)) > 0.95
               for: 5m
+              keep_firing_for: 15m
               labels:
                 severity: critical
               annotations:
