@@ -21,7 +21,7 @@ let
   colimaWrapper = pkgs.writeShellScript "colima-wrapper" ''
     set -euo pipefail
 
-    COLIMA_BIN="${pkgs.master.colima}/bin/colima"
+    COLIMA_BIN="${pkgs.colima}/bin/colima"
 
     shutdown() {
       echo "Received shutdown signal, stopping colima..."
@@ -149,8 +149,8 @@ in
         lazydocker
       ]
       ++ optionals pkgs.stdenv.hostPlatform.isDarwin [
-        pkgs.master.colima
-        pkgs.master.lima
+        pkgs.colima
+        pkgs.lima
       ];
 
     home.sessionVariables = mkIf pkgs.stdenv.hostPlatform.isDarwin {

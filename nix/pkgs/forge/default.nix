@@ -17,9 +17,8 @@
   gawk,
   curl,
   flock,
-  # nixpkgs 25.11 ships lima 1.2.2, and vm.nix asks for 2.0.0 as its
-  # minimumLimaVersion, so nix/pkgs/default.nix passes master.lima. Every
-  # port-forwarding rule in vm.nix was measured against 2.2.0.
+  # vm.nix asks for 2.0.0 as its minimumLimaVersion. Every port-forwarding
+  # rule in vm.nix was measured against 2.2.0.
   lima,
   # The guest disk image, injected by the overlay in flake.nix because
   # nix/pkgs/default.nix cannot reach the flake's nixos-lima and

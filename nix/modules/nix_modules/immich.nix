@@ -2,7 +2,6 @@
   lib,
   pkgs,
   config,
-  inputs,
   ...
 }:
 with lib;
@@ -10,17 +9,6 @@ let
   cfg = config.systemFoundry.immich;
 in
 {
-  # nixpkgs 26.05 carries immich 2.7.5, which is end of life and marked
-  # insecure (CVE-2026-59258, CVE-2026-82272). 3.x lands in 26.11, so both the
-  # package and the module that drives it come from nixpkgs-master until then.
-  # The two modules differ by one option (database.package) and a mkIf; the
-  # 26.05 one cannot start a 3.x server.
-  #
-  # Immich 3.x migrates the database on first start and does not migrate back.
-  # Snapshot storage/immich before the deploy that lands this.
-  disabledModules = [ "services/web-apps/immich.nix" ];
-  imports = [ "${inputs.nixpkgs-master}/nixos/modules/services/web-apps/immich.nix" ];
-
   options.systemFoundry.immich = {
     enable = mkEnableOption "Batteries included wrapper for Immich (self-hosted photo management)";
 
@@ -66,7 +54,6 @@ in
   config = mkIf cfg.enable {
     services.immich = {
       enable = true;
-      package = pkgs.master.immich;
       host = "127.0.0.1";
       port = cfg.port;
       mediaLocation = cfg.mediaLocation;
@@ -105,10 +92,6 @@ in
       # That includes creating an External Library and setting its import
       # paths, which have no NixOS option. List those same paths in
       # externalLibraryPaths above to hold Immich to read-only access.
-      # Run Immich >= v2.4.0 before pointing an external library at it:
-      # earlier versions have a permanent-delete bug for offline assets
-      # (immich-app/immich#24354). Check the version in the web UI footer
-      # and bump the nixpkgs/immich pin if needed.
       settings = null;
 
       database = {

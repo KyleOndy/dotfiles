@@ -30,7 +30,7 @@ in
   berkeley-mono = fromWorktree "berkeley-mono" (super.callPackage ./berkeley-mono { });
   berkeley-mono-nerd-font = super.callPackage ./berkeley-mono-nerd-font { };
   birdnet-go = super.callPackage ./birdnet-go { };
-  forge = super.callPackage ./forge { lima = self.master.lima; };
+  forge = super.callPackage ./forge { };
   git-worktree-prompt = super.callPackage ./git-worktree-prompt { };
   helios = super.callPackage ./helios { };
   histdb-backup = super.callPackage ./histdb-backup { };

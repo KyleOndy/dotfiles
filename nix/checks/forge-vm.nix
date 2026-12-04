@@ -12,7 +12,7 @@ in
 pkgs.runCommand "forge-vm-check"
   {
     nativeBuildInputs = [
-      pkgs.master.lima
+      pkgs.lima
       pkgs.jq
       pkgs.gnugrep
     ];
