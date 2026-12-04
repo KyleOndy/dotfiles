@@ -68,9 +68,16 @@ note() {
 	echo "$*"
 }
 
+# The key goes in on stdin, so it never shows in curl's /proc/<pid>/cmdline.
+arr_curl() {
+	local key="$1"
+	shift
+	printf 'X-Api-Key: %s\n' "$key" | curl -sf -H @- "$@"
+}
+
 api() {
 	local base="$1" key="$2" path="$3"
-	curl -sf -H "X-Api-Key: $key" "${base}${path}"
+	arr_curl "$key" "${base}${path}"
 }
 
 # Each service can read its own config.xml, so the key it already owns is the
@@ -351,7 +358,7 @@ reject() {
 		log "REJECT-SKIPPED $title: no grabbed history row for downloadId=$download_id"
 		return
 	fi
-	curl -sf -X POST -H "X-Api-Key: $key" "${base}/api/v3/history/failed/${hid}" >/dev/null
+	arr_curl "$key" -X POST "${base}/api/v3/history/failed/${hid}" >/dev/null
 	log "REJECTED $title: blocklisted historyId=$hid, replacement search will follow"
 }
 
@@ -392,7 +399,7 @@ replace_damaged() {
 	fi
 	local path=episodefile
 	[ "$service" = radarr ] && path=moviefile
-	if ! curl -sf -X DELETE -H "X-Api-Key: $key" "${base}/api/v3/${path}/${file_id}" >/dev/null; then
+	if ! arr_curl "$key" -X DELETE "${base}/api/v3/${path}/${file_id}" >/dev/null; then
 		log "DAMAGED-KEPT $title: deleting ${path} ${file_id} failed"
 		return
 	fi
