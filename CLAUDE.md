@@ -33,8 +33,9 @@ also evaluates the Linux hosts and cannot go green on a mac.
 | `trex`      | aarch64-darwin | personal mac            | `make deploy-trex`                                      |
 | `work-mac`  | aarch64-darwin | work mac (user `kondy`) | `make deploy-mac`                                       |
 
-`make deploy-rs HOST=<host>` lets deploy-rs run its own `nix flake check`
-first, which fetches the private cogsworth input, so it needs that ssh key.
+`make deploy-rs HOST=<host>` skips deploy-rs's own `nix flake check` and
+evaluates only that node, so only `HOST=cogsworth` fetches the private
+cogsworth input and needs that ssh key.
 `make deploy-rs-all-dry` runs `nix flake check`, then dry-activates tiger,
 pika and cogsworth. `make deploy-all` switches this machine and then
 deploys every deploy-rs host; `make -k deploy-all` continues past a failed

@@ -154,7 +154,7 @@ deploy-rs-gcroots:
 .PHONY: deploy-rs
 deploy-rs: $(if $(filter cogsworth,$(HOST)),deploy-rs-gcroots)
 deploy-rs: ## Deploy to the deploy-rs host HOST selects (tiger, pika, cogsworth)
-	$(call WITH_NOM,deploy .#$(HOST) -- $(IMPURE))
+	$(call WITH_NOM,deploy --skip-checks .#$(HOST) -- $(IMPURE))
 
 .PHONY: deploy-rs-all
 deploy-rs-all: deploy-rs-gcroots

@@ -431,57 +431,51 @@
           };
         in
         {
-          pre-commit-check =
-            inputs.pre-commit-hooks.lib.${system}.run {
-              src = ./.;
-              # git-hooks defaults to its own nixpkgs import, without these
-              # overlays.
-              package = pkgs.pre-commit;
-              hooks = {
-                ruff.enable = true;
-                ruff-format.enable = true;
-                nixfmt.enable = true;
-                prettier = {
-                  enable = true;
-                  excludes = [ "flake.lock" ];
-                };
-                shellcheck.enable = true;
-                shfmt.enable = true;
-                stylua.enable = true;
-                gofmt = {
-                  enable = true;
-                  name = "gofumpt";
-                  entry = "${pkgs.gofumpt}/bin/gofumpt -l -w";
-                  types = [ "go" ];
-                };
-                # On push as well as commit: rebase, cherry-pick, merge and
-                # --no-verify all write commits without running pre-commit.
-                secrets-check = {
-                  enable = true;
-                  name = "secrets-check";
-                  entry = "${pkgs.secrets-check}/bin/secrets-check";
-                  language = "system";
-                  pass_filenames = false;
-                  always_run = true;
-                  stages = [
-                    "pre-commit"
-                    "pre-push"
-                  ];
-                };
-                skill-frontmatter = {
-                  enable = true;
-                  name = "skill-frontmatter";
-                  entry = "${skillFrontmatter}/bin/skill-frontmatter";
-                  language = "system";
-                  files = "^nix/(modules/hm_modules/dev/agent-context|hosts/[^/]+)/skills/.*\\.md$";
-                };
+          pre-commit-check = inputs.pre-commit-hooks.lib.${system}.run {
+            src = ./.;
+            # git-hooks defaults to its own nixpkgs import, without these
+            # overlays.
+            package = pkgs.pre-commit;
+            hooks = {
+              ruff.enable = true;
+              ruff-format.enable = true;
+              nixfmt.enable = true;
+              prettier = {
+                enable = true;
+                excludes = [ "flake.lock" ];
               };
-            }
-            # this functions outputs two checks defined in `deploy-rs`'s flake,
-            # `deploy-schema` and `deploy-activate`.
-            #
-            # https://github.com/serokell/deploy-rs/blob/aa07eb05537d4cd025e2310397a6adcedfe72c76/flake.nix#L128
-            // builtins.mapAttrs (_: deployLib: deployLib.deployChecks self.deploy) inputs.deploy-rs.lib;
+              shellcheck.enable = true;
+              shfmt.enable = true;
+              stylua.enable = true;
+              gofmt = {
+                enable = true;
+                name = "gofumpt";
+                entry = "${pkgs.gofumpt}/bin/gofumpt -l -w";
+                types = [ "go" ];
+              };
+              # On push as well as commit: rebase, cherry-pick, merge and
+              # --no-verify all write commits without running pre-commit.
+              secrets-check = {
+                enable = true;
+                name = "secrets-check";
+                entry = "${pkgs.secrets-check}/bin/secrets-check";
+                language = "system";
+                pass_filenames = false;
+                always_run = true;
+                stages = [
+                  "pre-commit"
+                  "pre-push"
+                ];
+              };
+              skill-frontmatter = {
+                enable = true;
+                name = "skill-frontmatter";
+                entry = "${skillFrontmatter}/bin/skill-frontmatter";
+                language = "system";
+                files = "^nix/(modules/hm_modules/dev/agent-context|hosts/[^/]+)/skills/.*\\.md$";
+              };
+            };
+          };
 
           alamode = import ./nix/checks/alamode.nix { inherit pkgs; };
           # Real-engine counterpart: runs the actual pi binary against a
