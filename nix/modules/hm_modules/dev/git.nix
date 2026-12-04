@@ -236,8 +236,6 @@ in
         fetch = {
           # prune automatically on fetches.
           prune = "true";
-          # prune tags additionally when fetching.
-          pruneTags = "true";
         };
         advice = {
           skippedCherryPicks = "false";
