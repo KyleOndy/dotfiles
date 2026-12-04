@@ -1,0 +1,5 @@
+# Ruff 0.16 widened the default rule set from 59 rules to 413. This repo's
+# Python was written against the old defaults; winnow keeps its own selection
+# in its pyproject.toml.
+[lint]
+select = ["E4", "E7", "E9", "F"]
