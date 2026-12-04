@@ -166,7 +166,8 @@ in
           blocked=$(prior_metric arr_queue_janitor_blocked "$app")
           blocked=''${blocked:-0}
 
-          if queue=$(curl -sf --max-time 30 -H "X-Api-Key: $(cat "$keyfile")" \
+          # The key goes in on stdin, so it never shows in curl's argv.
+          if key=$(cat "$keyfile") && queue=$(printf 'X-Api-Key: %s\n' "$key" | curl -sf --max-time 30 -H @- \
                        "$url/api/$api/queue?pageSize=1000"); then
             blocked=$(printf '%s' "$queue" | jq '
               [.records[] | select(${stuck})] | unique_by(.downloadId) | length')
@@ -187,13 +188,12 @@ in
               | unique_by(.downloadId)[]
               | "\(.id)\t\(.title)"')
 
-            key=$(cat "$keyfile")
             while IFS=$'\t' read -r id title; do
               [ -n "$id" ] || continue
               # skipRedownload=false is what makes the *arr search for a
               # replacement after blocklisting; without it the item is simply
               # dropped and the movie or episode stays missing.
-              if curl -sf --max-time 30 -X DELETE -o /dev/null -H "X-Api-Key: $key" \
+              if printf 'X-Api-Key: %s\n' "$key" | curl -sf --max-time 30 -X DELETE -o /dev/null -H @- \
                    "$url/api/$api/queue/$id?removeFromClient=true&blocklist=true&skipRedownload=false"; then
                 echo "removed $app queue item $id: $title"
                 removed=$(( removed + 1 ))
