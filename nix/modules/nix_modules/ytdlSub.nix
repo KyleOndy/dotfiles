@@ -153,6 +153,7 @@ in
 
   config = mkIf cfg.enable {
     services.ytdl-sub = {
+      # master's yt-dlp tracks YouTube changes sooner than stable's backports.
       package = pkgs.master.ytdl-sub;
       group = "media";
 
