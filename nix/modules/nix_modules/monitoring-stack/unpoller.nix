@@ -68,9 +68,9 @@ in
     # Every poll fetches the site's device tags, and below Network 11.0.96
     # each fetch leaks an HTTP/2 stream in the UDM's Network app, about 11 MB
     # of heap a day until it stalls
-    # (https://github.com/timgladwell/homelab/issues/388). Network 11 needs
-    # UniFi OS 6, which the UDM Pro is not offered yet. unpoller 5.9.3 can
-    # skip the fetch; nixpkgs ships 2.39.0.
+    # (https://github.com/timgladwell/homelab/issues/388). The UDM runs
+    # 11.0.99 since 2026-11-11, and its heap was measured flat only with the
+    # skip on. unpoller 5.9.3 can skip the fetch; nixpkgs 26.11 ships 5.6.3.
     nixpkgs.overlays = [
       (final: prev: {
         unpoller =

@@ -18,14 +18,11 @@ let
       hash = "sha256-Nj4nARVKgVXLwbtthFQwybQml9KhhrxJV0Rxyih320Y=";
     };
   });
-  reviewedSoftnet = softnet.overrideAttrs (old: {
+  reviewedSoftnet = softnet.overrideAttrs (_: {
     version = "0.24.1";
     src = fetchurl {
       url = "https://github.com/cirruslabs/softnet/releases/download/0.24.1/softnet.tar.gz";
       hash = "sha256-j/j/CZwrWsGxEo55mcSnMKyF9IbIpMsCOeuYQyhZoPc=";
-    };
-    meta = old.meta // {
-      license = lib.licenses.fsl11Asl20;
     };
   });
   softnetInstaller = writeShellApplication {
