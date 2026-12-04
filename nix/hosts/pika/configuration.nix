@@ -74,6 +74,9 @@ let
         "Reconcile and prune ${prefix}/ in the offsite archive bucket"
       else
         "Report ${prefix}/ against the offsite archive bucket";
+    # The prune timers are Persistent too: see pushUnit.
+    wants = [ "network-online.target" ];
+    after = [ "network-online.target" ];
     # Runs for hours against the same uplink. Activation must not stop a
     # reconcile in flight.
     restartIfChanged = false;
