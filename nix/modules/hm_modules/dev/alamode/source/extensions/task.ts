@@ -1001,8 +1001,7 @@ export default function (pi: ExtensionAPI) {
               // the live tail the pinned rows narrate from.
               if (type === "message_update") {
                 const block = event.assistantMessageEvent as
-                  | { type?: string; delta?: string }
-                  | undefined;
+                  { type?: string; delta?: string } | undefined;
                 // toolcall deltas stream argument JSON, not prose; the
                 // trail's tool_execution_start row covers the call they
                 // assemble.
