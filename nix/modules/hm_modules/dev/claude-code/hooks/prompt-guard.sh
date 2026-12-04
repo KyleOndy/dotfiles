@@ -12,8 +12,9 @@ block() {
 	exit 0
 }
 
-# A touch of the key types its 44-character modhex OTP and presses Enter.
-if grep -qxE '[[:space:]]*[cbdefghijklnrtuv]{44}[[:space:]]*' <<<"$prompt"; then
+# A touch of the key types its 44-character modhex OTP and presses Enter, so
+# the OTP ends the prompt, after anything already typed.
+if grep -qE '[cbdefghijklnrtuv]{44}[[:space:]]*$' <<<"$prompt"; then
 	block "Not sent: that looks like a YubiKey OTP."
 fi
 
