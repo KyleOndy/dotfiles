@@ -21,13 +21,18 @@
 readonly MAGIC=00474954435259505400
 
 # The flake check runs hooks on a snapshot whose git-crypt files are already
-# decrypted, staged into a fresh repo with no filter.
-if [ -n "${NIX_BUILD_TOP:-}" ]; then
+# decrypted, staged into a fresh repo with no filter under the build
+# directory. `nix develop` exports NIX_BUILD_TOP as well, pointing at an empty
+# temporary directory, so only a repo inside it counts as a build.
+top=$(git rev-parse --show-toplevel)
+case "$top" in
+"${NIX_BUILD_TOP:-/nonexistent}"/*)
 	echo "secrets-check: skipped inside a nix build" >&2
 	exit 0
-fi
+	;;
+esac
 
-cd "$(git rev-parse --show-toplevel)" || exit
+cd "$top" || exit
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
