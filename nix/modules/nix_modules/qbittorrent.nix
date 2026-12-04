@@ -14,6 +14,7 @@ let
   textfileDir = config.systemFoundry.monitoringStack.nodeExporter.textfileDirectory;
   configDir = "${config.services.qbittorrent.profileDir}/qBittorrent/config";
   apiKeyFile = "${configDir}/webui-api-key";
+  webuiUrl = "http://${netnsCfg.vethNamespaceAddress}:${toString config.services.qbittorrent.webuiPort}";
 
   # Runs as qbittorrent before every start. 5.2.2 reads the key from
   # WebUI\APIKey in plain text and ignores any value that is not qbt_ plus 28
@@ -85,7 +86,7 @@ let
       fi
       port=$(cat "$port_file")
 
-      base="http://${netnsCfg.vethNamespaceAddress}:8080"
+      base="${webuiUrl}"
 
       # The header goes in on stdin, so the key never lands in curl's argv.
       api() {
@@ -201,7 +202,7 @@ in
       mkIf config.systemFoundry.caddyReverseProxy.enable
         {
           enable = true;
-          proxyPass = "http://${netnsCfg.vethNamespaceAddress}:8080";
+          proxyPass = webuiUrl;
         };
 
     systemd.services.qbittorrent-set-port = {

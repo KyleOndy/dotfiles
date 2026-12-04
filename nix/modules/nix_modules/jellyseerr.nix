@@ -34,7 +34,7 @@ in
       mkIf config.systemFoundry.caddyReverseProxy.enable
         {
           enable = true;
-          proxyPass = "http://127.0.0.1:5055";
+          proxyPass = "http://127.0.0.1:${toString config.services.seerr.port}";
         };
   };
 }

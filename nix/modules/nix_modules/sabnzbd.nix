@@ -136,7 +136,7 @@ in
       mkIf config.systemFoundry.caddyReverseProxy.enable
         {
           enable = true;
-          proxyPass = "http://127.0.0.1:8080";
+          proxyPass = "http://127.0.0.1:${toString config.services.sabnzbd.settings.misc.port}";
         };
   };
 }

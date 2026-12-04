@@ -9,7 +9,7 @@ let
   parentCfg = config.systemFoundry.monitoringStack;
   cfg = config.systemFoundry.monitoringStack.audioLanguage;
 
-  textfile = "/var/lib/prometheus-node-exporter-text-files/audio_language.prom";
+  textfile = "${parentCfg.nodeExporter.textfileDirectory}/audio_language.prom";
 in
 {
   options.systemFoundry.monitoringStack.audioLanguage = {

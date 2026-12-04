@@ -119,12 +119,12 @@ in
     enable = mkEnableOption "exportarr Prometheus exporters for *arr services";
 
     # Per-service configuration
-    sonarr = mkServiceOptions 9707 8989;
-    radarr = mkServiceOptions 9708 7878;
-    lidarr = mkServiceOptions 9709 8686;
-    prowlarr = mkServiceOptions 9711 9696;
-    bazarr = mkServiceOptions 9712 6767;
-    sabnzbd = mkServiceOptions 9713 8080;
+    sonarr = mkServiceOptions 9707 config.services.sonarr.settings.server.port;
+    radarr = mkServiceOptions 9708 config.services.radarr.settings.server.port;
+    lidarr = mkServiceOptions 9709 config.services.lidarr.settings.server.port;
+    prowlarr = mkServiceOptions 9711 config.services.prowlarr.settings.server.port;
+    bazarr = mkServiceOptions 9712 config.services.bazarr.settings.general.port;
+    sabnzbd = mkServiceOptions 9713 config.services.sabnzbd.settings.misc.port;
   };
 
   config = mkIf (parentCfg.enable && cfg.enable) {

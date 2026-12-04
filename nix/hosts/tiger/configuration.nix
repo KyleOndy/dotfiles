@@ -1150,7 +1150,7 @@ in
 
       ReadWritePaths = [
         "/mnt/scratch-big/downloads/complete"
-        "/var/lib/prometheus-node-exporter-text-files"
+        config.systemFoundry.monitoringStack.nodeExporter.textfileDirectory
       ];
       PrivateNetwork = true;
       NoNewPrivileges = true;
@@ -1189,7 +1189,7 @@ in
     script = ''
       set -euo pipefail
 
-      readonly OUTFILE="/var/lib/prometheus-node-exporter-text-files/untar_downloads.prom"
+      readonly OUTFILE="${config.systemFoundry.monitoringStack.nodeExporter.textfileDirectory}/untar_downloads.prom"
       now=$(date +%s)
       tmp=$(mktemp "$OUTFILE.XXXXXX")
 
@@ -1245,7 +1245,7 @@ in
 
   # The textfile directory is sticky, so a file any other user owns blocks
   # the rename that replaces it.
-  systemd.tmpfiles.settings.untar-downloads."/var/lib/prometheus-node-exporter-text-files/untar_downloads.prom".z =
+  systemd.tmpfiles.settings.untar-downloads."${config.systemFoundry.monitoringStack.nodeExporter.textfileDirectory}/untar_downloads.prom".z =
     {
       mode = "0644";
       user = "sabnzbd";

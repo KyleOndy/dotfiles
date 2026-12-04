@@ -9,7 +9,7 @@ let
   parentCfg = config.systemFoundry.monitoringStack;
   cfg = config.systemFoundry.monitoringStack.arrQueueJanitor;
 
-  textfile = "/var/lib/prometheus-node-exporter-text-files/arr_queue_janitor.prom";
+  textfile = "${parentCfg.nodeExporter.textfileDirectory}/arr_queue_janitor.prom";
 
   # jq predicate for a queue record stuck importing.
   stuck = ''
@@ -69,9 +69,9 @@ in
       '';
     };
 
-    sonarr = mkAppOptions 8989 "v3";
-    radarr = mkAppOptions 7878 "v3";
-    lidarr = mkAppOptions 8686 "v1";
+    sonarr = mkAppOptions config.services.sonarr.settings.server.port "v3";
+    radarr = mkAppOptions config.services.radarr.settings.server.port "v3";
+    lidarr = mkAppOptions config.services.lidarr.settings.server.port "v1";
   };
 
   config = mkIf (parentCfg.enable && cfg.enable) {

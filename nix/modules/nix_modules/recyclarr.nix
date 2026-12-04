@@ -60,7 +60,7 @@ in
     sonarr = {
       url = mkOption {
         type = types.str;
-        default = "http://127.0.0.1:8989";
+        default = "http://127.0.0.1:${toString config.services.sonarr.settings.server.port}";
       };
       apiKeyFile = mkOption { type = types.path; };
     };
@@ -68,7 +68,7 @@ in
     radarr = {
       url = mkOption {
         type = types.str;
-        default = "http://127.0.0.1:7878";
+        default = "http://127.0.0.1:${toString config.services.radarr.settings.server.port}";
       };
       apiKeyFile = mkOption { type = types.path; };
     };

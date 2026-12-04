@@ -12,14 +12,14 @@
 with lib;
 let
   arrs = {
-    sonarr.port = 8989;
+    sonarr = { };
 
-    radarr.port = 7878;
+    radarr = { };
 
-    lidarr.port = 8686;
+    lidarr = { };
 
     bazarr = {
-      port = 6767;
+      port = config.services.bazarr.settings.general.port;
       # bazarr writes to a lowercase directory straight under dataDir, not the
       # Backups/ subdirectory the .NET *arrs use.
       backupSubdir = "backup";
@@ -31,15 +31,19 @@ let
     };
 
     prowlarr = {
-      port = 9696;
       # Upstream runs prowlarr under DynamicUser, so there is no static user to
       # put in the media group and the state directory may not exist yet.
       dynamicUser = true;
-      backupScript = dest: ''
-        if [ -d /var/lib/prowlarr/Backups ]; then
-          cp -rnP /var/lib/prowlarr/Backups/* ${dest}/ || true
-        fi
-      '';
+      backupScript =
+        dest:
+        let
+          backups = "${config.services.prowlarr.dataDir}/Backups";
+        in
+        ''
+          if [ -d ${backups} ]; then
+            cp -rnP ${backups}/* ${dest}/ || true
+          fi
+        '';
     };
   };
 
@@ -144,7 +148,9 @@ let
             mkIf config.systemFoundry.caddyReverseProxy.enable
               {
                 enable = true;
-                proxyPass = "http://127.0.0.1:${toString spec.port}";
+                proxyPass = "http://127.0.0.1:${
+                  toString (spec.port or config.services.${name}.settings.server.port)
+                }";
               };
 
           systemd.services."${name}-backup" = mkIf cfg.backup.enable {

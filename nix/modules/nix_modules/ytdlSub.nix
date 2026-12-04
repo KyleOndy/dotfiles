@@ -24,7 +24,7 @@ let
     )
   ) cfg.channels;
 
-  textfile = "/var/lib/prometheus-node-exporter-text-files/ytdl_sub.prom";
+  textfile = "${config.systemFoundry.monitoringStack.nodeExporter.textfileDirectory}/ytdl_sub.prom";
 
   # Where CacheDirectory below lands it.
   cacheDir = "/var/cache/ytdl-sub";
@@ -235,7 +235,8 @@ in
     systemd.tmpfiles.rules = [
       "d ${cfg.media_dir} 0775 ytdl-sub media -"
       "d ${cfg.temp_dir} 0775 ytdl-sub media -"
-      "d ${cfg.data_dir} 0775 ytdl-sub media -"
+      # data_dir itself is the module's StateDirectory, which systemd chmods
+      # to StateDirectoryMode on every start.
       "d ${cfg.data_dir}/logs 0775 ytdl-sub media -"
     ]
     # The textfile directory is sticky, so a file any other user owns blocks

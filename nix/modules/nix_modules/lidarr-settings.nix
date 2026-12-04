@@ -65,7 +65,7 @@ in
 
     url = mkOption {
       type = types.str;
-      default = "http://127.0.0.1:8686";
+      default = "http://127.0.0.1:${toString config.services.lidarr.settings.server.port}";
     };
 
     apiKeyFile = mkOption {
