@@ -834,21 +834,47 @@ in
       "/mnt/media/tv"
       "/mnt/media/movies"
     ];
-    serviceConfig.LoadCredential = "api-key:${config.sops.secrets.bazarr_api_key.path}";
     unitConfig.RequiresMountsFor = [ "/mnt/media" ];
   };
 
-  # nixpkgs has no option for bazarr's auth. Unset, its index page serves the
-  # API key to anyone. auth.password holds the md5 hex, not the password.
-  # auth.apikey comes from the same sops secret exportarr reads, so rotating
-  # it in sops reaches both.
+  # The apps take their API key from sops rather than generating one, so the
+  # copies the exporters, recyclarr and the janitor read are the key itself.
+  # The variable overrides the generated key that config.xml keeps, without
+  # rewriting it.
+  sops.templates = lib.genAttrs' [ "sonarr" "radarr" "lidarr" "prowlarr" ] (
+    app:
+    lib.nameValuePair "${app}-env" {
+      content = "${lib.toUpper app}__AUTH__APIKEY=${config.sops.placeholder."${app}_api_key"}\n";
+      # The exporter holds a LoadCredential copy taken at its start.
+      restartUnits = [
+        "${app}.service"
+        "exportarr-${app}.service"
+      ];
+    }
+  );
+  services.sonarr.environmentFiles = [ config.sops.templates.sonarr-env.path ];
+  services.radarr.environmentFiles = [ config.sops.templates.radarr-env.path ];
+  services.lidarr.environmentFiles = [ config.sops.templates.lidarr-env.path ];
+  services.prowlarr.environmentFiles = [ config.sops.templates.prowlarr-env.path ];
+
+  # Unset, bazarr's index page serves the API key to anyone. The module sets
+  # these over config.yaml on every start.
+  services.bazarr.settings = {
+    auth = {
+      type = "form";
+      username = "kyle";
+      apikey._secret = config.sops.secrets.bazarr_api_key.path;
+    };
+    general.ip = "127.0.0.1";
+  };
+
+  # auth.password holds the md5 hex of the password, and sops holds the
+  # password itself, so the hash is written into config.yaml at each start.
   systemd.services.bazarr.preStart = ''
     conf=${config.services.bazarr.dataDir}/config/config.yaml
     if [ -f "$conf" ]; then
       PW=$(tr -d '\n' < ${config.sops.secrets.bazarr_ui_password.path} | ${pkgs.coreutils}/bin/md5sum | cut -d' ' -f1) \
-        KEY=$(tr -d '\n' < "$CREDENTIALS_DIRECTORY/api-key") \
-        ${pkgs.yq-go}/bin/yq -i \
-        '.auth.type = "form" | .auth.username = "kyle" | .auth.password = strenv(PW) | .auth.apikey = strenv(KEY) | .general.ip = "127.0.0.1"' "$conf"
+        ${pkgs.yq-go}/bin/yq -i '.auth.password = strenv(PW)' "$conf"
     fi
   '';
 
@@ -1091,10 +1117,14 @@ in
     };
   };
 
-  services.sabnzbd.settings.misc = {
-    bandwidth_max = "30M";
-    bandwidth_perc = 100;
-    cache_limit = "1G";
+  services.sabnzbd = {
+    settings.misc = {
+      bandwidth_max = "30M";
+      bandwidth_perc = 100;
+      cache_limit = "1G";
+      api_key = "@sabnzbd_api_key@";
+    };
+    secretValues."@sabnzbd_api_key@" = config.sops.secrets.sabnzbd_api_key.path;
   };
 
   # SABnzbd unpacks rar, zip and 7z and nothing else: SEVENZIP_RE in
@@ -2435,8 +2465,9 @@ in
       mode = "0440";
       group = "caddy";
     };
-    # *arr API keys. Every consumer (exportarr, arr-queue-janitor) takes its
-    # copy through LoadCredential, which systemd reads as root.
+    # *arr API keys. systemd reads each as root: the .NET apps through their
+    # rendered EnvironmentFile, bazarr and every consumer through
+    # LoadCredential.
     sonarr_api_key.mode = "0400";
     radarr_api_key.mode = "0400";
     lidarr_api_key.mode = "0400";
@@ -2449,7 +2480,15 @@ in
         "exportarr-bazarr.service"
       ];
     };
-    sabnzbd_api_key.mode = "0400";
+    sabnzbd_api_key = {
+      mode = "0400";
+      # The module's preStart substitutes it into sabnzbd.ini as sabnzbd.
+      owner = config.services.sabnzbd.user;
+      restartUnits = [
+        "sabnzbd.service"
+        "exportarr-sabnzbd.service"
+      ];
+    };
     udm_backup_ssh_key.mode = "0400";
     # alamode's catalog and seats, and alamode-advisor's Kagi key, read
     # through LoadCredential, as is mcloud_api_key below. The catalog and
