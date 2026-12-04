@@ -209,6 +209,9 @@ in
     hostName = "tiger";
     hostId = "48661cc0";
     useDHCP = lib.mkDefault true;
+    # The host end of the PIA namespace's veth link has a static address,
+    # beside which dhcpcd would add an IPv4LL one and a 169.254.0.0/16 route.
+    dhcpcd.denyInterfaces = [ "vethpia*" ];
   };
 
   time.timeZone = "America/New_York";
