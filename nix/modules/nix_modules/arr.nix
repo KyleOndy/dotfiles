@@ -32,16 +32,6 @@ let
       # Upstream runs prowlarr under DynamicUser, so there is no static user to
       # put in the media group and the state directory may not exist yet.
       dynamicUser = true;
-      backupScript =
-        dest:
-        let
-          backups = "${config.services.prowlarr.dataDir}/Backups";
-        in
-        ''
-          if [ -d ${backups} ]; then
-            cp -rnP ${backups}/* ${dest}/ || true
-          fi
-        '';
     };
   };
 
@@ -171,11 +161,7 @@ let
             # dest must already exist: ReadWritePaths fails the unit when it
             # does not, and nothing else under the read-only root could
             # create it.
-            script =
-              if spec ? backupScript then
-                spec.backupScript dest
-              else
-                "cp -rnP ${config.services.${name}.dataDir}/${spec.backupSubdir or "Backups"} ${dest}/\n";
+            script = "cp -rnP ${config.services.${name}.dataDir}/${spec.backupSubdir or "Backups"} ${dest}/\n";
           };
         }
 
