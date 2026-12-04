@@ -131,9 +131,13 @@ in
     script = ''
       set -euo pipefail
 
-      socks=(/run/cogsworth-kiosk/sway-ipc.*.sock)
+      # Sway creates its IPC socket a few seconds after cogsworth-kiosk
+      # starts. Exiting before then leaves this unit in auto-restart with a
+      # non-zero status, which switch-to-configuration counts as failed.
+      until socks=(/run/cogsworth-kiosk/sway-ipc.*.sock) && [ -S "''${socks[0]}" ]; do
+        sleep 1
+      done
       sock=''${socks[0]}
-      [ -S "$sock" ]
       covered_since=0
 
       check() {
