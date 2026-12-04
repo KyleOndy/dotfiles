@@ -127,10 +127,24 @@ in
         experimental-features = nix-command flakes
       '';
     };
-    # Intentional: deploy-rs activates dynamic, per-deploy store paths that
-    # can't be pinned to a fixed sudoers command allowlist, so svc.deploy
-    # needs unprompted sudo rather than a scoped NOPASSWD rule.
-    security.sudo.wheelNeedsPassword = false;
+    # deploy-rs activates per-deploy store paths no sudoers allowlist can
+    # name, so svc.deploy gets unprompted sudo for everything. wheel keeps
+    # the prompt, so code running as kyle (rrsync keys, mail-backup) is not
+    # also root.
+    security.sudo.extraRules = [
+      {
+        users = [ "svc.deploy" ];
+        commands = [
+          {
+            command = "ALL";
+            options = [
+              "NOPASSWD"
+              "SETENV"
+            ];
+          }
+        ];
+      }
+    ];
 
     # WireGuard stays up through activation: hosts with NFS mounts over
     # WireGuard hang during daemon-reexec when the tunnel goes down, the NFS

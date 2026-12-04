@@ -696,6 +696,10 @@ in
   # Required for home-manager user services on systems where kyle doesn't log in
   users.users.kyle.linger = true;
 
+  # The cogsworth repo's dev targets run sudo over a non-interactive ssh,
+  # for more commands than the rules below name.
+  security.sudo.wheelNeedsPassword = false;
+
   # kyle: restart cogsworth services without password (for make deploy)
   security.sudo.extraRules = [
     {

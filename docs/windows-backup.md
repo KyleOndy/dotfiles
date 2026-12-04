@@ -184,7 +184,7 @@ make deploy-rs HOST=tiger
 Then get tiger's ID:
 
 ```bash
-ssh tiger 'sudo -u syncthing syncthing device-id --home=/var/lib/syncthing/.config/syncthing'
+ssh -t tiger 'sudo -u syncthing syncthing device-id --home=/var/lib/syncthing/.config/syncthing'
 ```
 
 On the laptop, **Add Remote Device**. Paste tiger's ID, name it `tiger`, and
@@ -213,11 +213,11 @@ wrong directory, and nothing on the laptop is touched.
 ## Checking it worked
 
 The directory belongs to `syncthing` and is mode 0750, so reading it takes
-`sudo`.
+`sudo`, and `-t` gives sudo a terminal for the password prompt.
 
 ```bash
 # the files landed
-ssh tiger 'sudo ls /mnt/backups/kristen-data/Home/Documents | head'
+ssh -t tiger 'sudo ls /mnt/backups/kristen-data/Home/Documents | head'
 
 # tiger counts it as a success (wait for the next 15-minute run)
 ssh tiger 'curl -s "http://127.0.0.1:8428/api/v1/query?query=windows_backup_last_success_timestamp_seconds" | jq .'
@@ -226,7 +226,7 @@ ssh tiger 'curl -s "http://127.0.0.1:8428/api/v1/query?query=windows_backup_last
 ssh tiger 'ls /mnt/backups/.zfs/snapshot/ | tail -1'
 
 # pika has the second copy, after its daily syncoid
-ssh pika 'sudo ls /tank/backups/kristen-data'
+ssh -t pika 'sudo ls /tank/backups/kristen-data'
 
 # and the offsite one, after pika's 06:00 push
 aws s3 ls s3://ondy-archive-resolved-pug/backups/kristen-data/ --recursive | head
