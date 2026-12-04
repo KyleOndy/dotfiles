@@ -786,9 +786,6 @@ in
   # media is jellyfin's primary group (set below), so only the GPU group
   # needs adding here. DeviceAllow limits it to renderD128, so `video`, which
   # owns only the card nodes, would grant nothing.
-  users.users.jellyfin.extraGroups = [
-    "render" # Intel GPU access for VA-API/QSV transcoding
-  ];
   systemd.services.jellyfin.serviceConfig.SupplementaryGroups = [ "render" ];
 
   # The media services run under ProtectSystem=strict, so these are the only
@@ -2428,28 +2425,19 @@ in
       extraPackages = with pkgs; [
         # https://nixos.wiki/wiki/Accelerated_Video_Playback
         vpl-gpu-rt
-        intel-media-driver # LIBVA_DRIVER_NAME=iHD
+        intel-media-driver
         libvdpau-va-gl
-        # OpenCL filter support (hardware tonemapping and subtitle burn-in)
+        # OpenCL filters (tonemapping, subtitle burn-in). nixpkgs' ocl-icd
+        # reads ICDs from /run/opengl-driver/etc/OpenCL/vendors only.
         intel-compute-runtime
-        ocl-icd # OpenCL ICD loader
       ];
     };
+    intel-gpu-tools.enable = true;
   };
 
-  environment.sessionVariables = {
-    LIBVA_DRIVER_NAME = "iHD";
-  };
-  # Register the Intel OpenCL implementation with the ICD loader
-  environment.etc."OpenCL/vendors/intel-neo.icd".source =
-    "${pkgs.intel-compute-runtime}/etc/OpenCL/vendors/intel-neo.icd";
-
-  environment.systemPackages = with pkgs; [
-    intel-gpu-tools # intel_gpu_top for monitoring GPU usage during transcodes
-    # Radarr and Sonarr run this from a Custom Script connection on import, so
-    # it has to resolve on their PATH rather than only in a nix expression.
-    audio-language-check
-  ];
+  # Radarr and Sonarr run this from a Custom Script connection on import, so
+  # it has to resolve on their PATH rather than only in a nix expression.
+  environment.systemPackages = [ pkgs.audio-language-check ];
 
   sops.secrets = {
     apps_ondy_org_route53 = {
