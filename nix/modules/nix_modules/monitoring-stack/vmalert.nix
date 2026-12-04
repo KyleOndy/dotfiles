@@ -45,8 +45,9 @@ in
   };
 
   config = mkIf (parentCfg.enable && cfg.enable) {
-    # Write rules to a single properly formatted YAML file
-    environment.etc."vmalert/rules.yml".text = ''
+    # Replaces the file services.vmalert writes from its `rules` option
+    # (Nix attributes, not YAML). It still reads and reloads on this path.
+    environment.etc."vmalert/rules.yml".text = mkForce ''
       groups:
         # Host availability monitoring
         - name: host_availability
@@ -2201,51 +2202,34 @@ in
     # vmalert exits at start on a rule it cannot parse, and the InstanceDown
     # that would report it is one of its own rules.
     system.checks = [
-      (pkgs.runCommand "vmalert-rules-check" { nativeBuildInputs = [ pkgs.victoriametrics ]; } ''
-        vmalert -dryRun -rule=${config.environment.etc."vmalert/rules.yml".source}
-        touch $out
-      '')
+      (pkgs.runCommand "vmalert-rules-check" { nativeBuildInputs = [ config.services.vmalert.package ]; }
+        ''
+          vmalert -dryRun -rule=${config.environment.etc."vmalert/rules.yml".source}
+          touch $out
+        ''
+      )
     ];
 
-    systemd.services.vmalert = {
-      description = "vmalert - evaluation of alerting rules";
-      wantedBy = [ "multi-user.target" ];
-      after = [ "network.target" ];
-      restartTriggers = [
-        config.environment.etc."vmalert/rules.yml".text
-      ];
-
-      serviceConfig = {
-        Type = "simple";
-        User = "vmalert";
-        Group = "vmalert";
-        # remoteWrite persists alert state and remoteRead restores it.
-        # Without the pair, restartTriggers above resets every `for:` timer
-        # on each rules edit, so a `for:` past the deploy cadence never
-        # elapses. Same VictoriaMetrics as the datasource, over loopback.
-        ExecStart = ''
-          ${pkgs.victoriametrics}/bin/vmalert \
-            -datasource.url=${cfg.datasourceUrl} \
-            -notifier.url=${cfg.notifierUrl} \
-            -remoteWrite.url=${cfg.datasourceUrl} \
-            -remoteRead.url=${cfg.datasourceUrl} \
-            -httpListenAddr=${cfg.listenAddress}:${toString cfg.port} \
-            -external.url=https://${cfg.domain} \
-            -rule=/etc/vmalert/rules.yml \
-            -evaluationInterval=15s
-        '';
-        Restart = "on-failure";
-        RestartSec = "5s";
+    services.vmalert.instances."" = {
+      enable = true;
+      # remoteWrite stores alert state as the ALERTS series and remoteRead
+      # restores it on start, so a restart does not reset every `for:`
+      # timer. Same VictoriaMetrics as the datasource, over loopback.
+      settings = {
+        "datasource.url" = cfg.datasourceUrl;
+        "notifier.url" = [ cfg.notifierUrl ];
+        "remoteWrite.url" = cfg.datasourceUrl;
+        "remoteRead.url" = cfg.datasourceUrl;
+        httpListenAddr = "${cfg.listenAddress}:${toString cfg.port}";
+        "external.url" = "https://${cfg.domain}";
+        evaluationInterval = "15s";
       };
     };
 
-    users.users.vmalert = {
-      isSystemUser = true;
-      group = "vmalert";
-      description = "vmalert service user";
-    };
-
-    users.groups.vmalert = { };
+    # Nothing but vmalert alerts on vmalert. 5s apart, restarts never reach
+    # the start limit (5 in 10s), so it keeps retrying instead of staying
+    # failed.
+    systemd.services.vmalert.serviceConfig.RestartSec = "5s";
 
     # Caddy reverse proxy (basic auth on all paths, protects the UI)
     systemFoundry.caddyReverseProxy.sites."${cfg.domain}" =
