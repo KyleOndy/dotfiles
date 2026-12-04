@@ -1081,7 +1081,6 @@ in
       OnBootSec = "5min";
       # Short enough to catch a laptop opened for half an hour.
       OnUnitActiveSec = "15min";
-      Persistent = true;
     };
   };
 
@@ -1228,7 +1227,6 @@ in
     timerConfig = {
       OnBootSec = "10min";
       OnUnitActiveSec = "15min";
-      Persistent = true;
     };
   };
 

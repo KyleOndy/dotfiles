@@ -52,7 +52,6 @@ in
       timerConfig = {
         OnBootSec = "2min";
         OnUnitActiveSec = "15min";
-        Persistent = true;
       };
     };
 
@@ -390,7 +389,6 @@ in
       timerConfig = {
         OnBootSec = "5min";
         OnUnitActiveSec = "1h";
-        Persistent = true;
       };
     };
 
@@ -401,7 +399,6 @@ in
       timerConfig = {
         OnBootSec = "3min";
         OnUnitActiveSec = "15min";
-        Persistent = true;
       };
     };
 
