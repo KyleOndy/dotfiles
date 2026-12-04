@@ -113,10 +113,12 @@ let
       # --fail-with-body rather than -f: PIA explains a rejection in the
       # response body, and -f discards it, leaving an unattended unit unable
       # to tell a wrong password from a server that stopped answering.
-      token_json=$(curl -sS --fail-with-body --location --request POST \
+      # The password here and the token below go in on stdin, because any
+      # process on the host can read curl's argv.
+      token_json=$(printf %s "$PIA_PASS" | curl -sS --fail-with-body --location --request POST \
         'https://www.privateinternetaccess.com/api/client/v2/token' \
         --form "username=$PIA_USER" \
-        --form "password=$PIA_PASS") || {
+        --form 'password=<-') || {
         echo "pia-wg-connect: token request rejected: $token_json" >&2
         exit 1
       }
@@ -147,10 +149,10 @@ let
         read -r wg_ip wg_hostname <<< "$server"
         remove_wg0
 
-        wg_json=$(curl -sS --fail-with-body -m 10 -G \
+        wg_json=$(printf %s "$token" | curl -sS --fail-with-body -m 10 -G \
           --connect-to "$wg_hostname::$wg_ip:" \
           --cacert "${piaCaCert}" \
-          --data-urlencode "pt=$token" \
+          --data-urlencode 'pt@-' \
           --data-urlencode "pubkey=$pub_key" \
           "https://$wg_hostname:1337/addKey") || {
           echo "pia-wg-connect: addKey rejected by $wg_hostname ($wg_ip): $wg_json" >&2
@@ -194,10 +196,10 @@ let
         # from the host namespace. wg handshakes lazily on first traffic, so
         # early attempts time out while the tunnel is still coming up.
         for _ in $(seq 6); do
-          pf=$(ip netns exec "${cfg.namespace}" curl -sS --fail-with-body -m 5 -G \
+          pf=$(printf %s "$token" | ip netns exec "${cfg.namespace}" curl -sS --fail-with-body -m 5 -G \
             --connect-to "$wg_hostname::$wg_ip:" \
             --cacert "${piaCaCert}" \
-            --data-urlencode "token=$token" \
+            --data-urlencode 'token@-' \
             "https://$wg_hostname:19999/getSignature") && break
           sleep 5
         done
@@ -274,11 +276,12 @@ let
       # In the namespace for the same reason getSignature is: bindPort only
       # authorizes callers arriving through the tunnel. The retries absorb a
       # single slow answer, which otherwise fails the unit until the next
-      # timer run.
-      resp=$(ip netns exec "${cfg.namespace}" curl -Gs -m 5 --retry 2 \
+      # timer run. The payload carries the PIA token, so it goes in on stdin
+      # rather than argv.
+      resp=$(printf %s "$payload" | ip netns exec "${cfg.namespace}" curl -Gs -m 5 --retry 2 \
         --connect-to "$hostname::$gateway:" \
         --cacert "${piaCaCert}" \
-        --data-urlencode "payload=$payload" \
+        --data-urlencode 'payload@-' \
         --data-urlencode "signature=$signature" \
         "https://$hostname:19999/bindPort")
 
