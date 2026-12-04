@@ -1,10 +1,9 @@
 Cut remuxed HLS segments where the playlist says.
 
-jellyfin/jellyfin#18383 (head 39bdf800d550), backported to 10.11.11 on
-top of the patches nixpkgs carries. It differs from the PR only where
-10.11 does: master's EscapeProcessArgument() is 10.11's
-EncodingUtils.NormalizePath(), and the class carries one attribute
-fewer. The PR's tests are left out, since nixpkgs does not run them.
+jellyfin/jellyfin#18383 at 39bdf800d550, applied to 12.4 unchanged: the
+four files it touches are identical in 12.4 and in the PR's base,
+02c2951eb72d. The PR's tests are left out, since nixpkgs does not run
+them.
 
 Jellyfin builds a remux playlist from the file's keyframes on a grid
 counted from 0:00, while ffmpeg's hls muxer counts its cuts from where
@@ -20,11 +19,11 @@ keyframes: the run resumed at 0:50 drifted from segment 57 on, up to
 stopped, and the file named 220.ts started at 22:26.
 
 diff --git i/Jellyfin.Api/Controllers/DynamicHlsController.cs w/Jellyfin.Api/Controllers/DynamicHlsController.cs
-index c69040d..f9c574d 100644
+index 6df76de..8de2512 100644
 --- i/Jellyfin.Api/Controllers/DynamicHlsController.cs
 +++ w/Jellyfin.Api/Controllers/DynamicHlsController.cs
 @@ -40,6 +40,9 @@ namespace Jellyfin.Api.Controllers;
- [Authorize]
+ [ApiExplorerSettings(IgnoreApi = true)]
  public class DynamicHlsController : BaseJellyfinApiController
  {
 +    // Windows allows 32,767 characters for the whole command line, Linux 128 KiB per argument
@@ -41,7 +40,7 @@ index c69040d..f9c574d 100644
  
      private readonly ILibraryManager _libraryManager;
      private readonly IUserManager _userManager;
-@@ -1420,26 +1424,7 @@ public class DynamicHlsController : BaseJellyfinApiController
+@@ -1399,26 +1403,7 @@ public class DynamicHlsController : BaseJellyfinApiController
                  TranscodingJobType,
                  cancellationTokenSource.Token)
              .ConfigureAwait(false);
@@ -69,7 +68,7 @@ index c69040d..f9c574d 100644
          var playlist = _dynamicHlsPlaylistGenerator.CreateMainPlaylist(request);
  
          return new FileContentResult(Encoding.UTF8.GetBytes(playlist), MimeTypes.GetMimeType("playlist.m3u8"));
-@@ -1533,13 +1518,14 @@ public class DynamicHlsController : BaseJellyfinApiController
+@@ -1509,13 +1494,14 @@ public class DynamicHlsController : BaseJellyfinApiController
                          await DeleteLastFile(playlistPath, segmentExtension, 0).ConfigureAwait(false);
                      }
  
@@ -86,7 +85,7 @@ index c69040d..f9c574d 100644
                          Request.HttpContext.User.GetUserId(),
                          TranscodingJobType,
                          cancellationTokenSource).ConfigureAwait(false);
-@@ -1591,7 +1577,7 @@ public class DynamicHlsController : BaseJellyfinApiController
+@@ -1575,7 +1561,7 @@ public class DynamicHlsController : BaseJellyfinApiController
          return segments;
      }
  
@@ -95,7 +94,7 @@ index c69040d..f9c574d 100644
      {
          var videoCodec = _encodingHelper.GetVideoEncoder(state, _encodingOptions);
          var threads = EncodingHelper.GetNumberOfThreads(state, _encodingOptions, videoCodec);
-@@ -1612,11 +1598,35 @@ public class DynamicHlsController : BaseJellyfinApiController
+@@ -1586,11 +1572,35 @@ public class DynamicHlsController : BaseJellyfinApiController
          var outputFileNameWithoutExtension = Path.GetFileNameWithoutExtension(outputPath);
          var outputPrefix = Path.Combine(directory, outputFileNameWithoutExtension);
          var outputExtension = EncodingHelper.GetSegmentFileExtension(state.Request.SegmentContainer);
@@ -133,7 +132,7 @@ index c69040d..f9c574d 100644
          var hlsArguments = $"-hls_playlist_type {(isEventPlaylist ? "event" : "vod")} -hls_list_size 0";
  
          if (string.Equals(segmentContainer, "ts", StringComparison.OrdinalIgnoreCase))
-@@ -1630,7 +1640,7 @@ public class DynamicHlsController : BaseJellyfinApiController
+@@ -1604,7 +1614,7 @@ public class DynamicHlsController : BaseJellyfinApiController
                  // on Windows, the path of fmp4 header file needs to be configured
                  true => " -hls_fmp4_init_filename \"" + outputPrefix + "-1" + outputExtension + "\"",
                  // on Linux/Unix, ffmpeg generate fmp4 header file to m3u8 output folder
@@ -142,7 +141,7 @@ index c69040d..f9c574d 100644
              };
  
              var useLegacySegmentOption = _mediaEncoder.EncoderVersion < _minFFmpegHlsSegmentOptions;
-@@ -1649,10 +1659,6 @@ public class DynamicHlsController : BaseJellyfinApiController
+@@ -1624,10 +1634,6 @@ public class DynamicHlsController : BaseJellyfinApiController
              segmentFormat = "mpegts";
          }
  
@@ -153,7 +152,7 @@ index c69040d..f9c574d 100644
          var baseUrlParam = string.Empty;
          if (isEventPlaylist)
          {
-@@ -1664,21 +1670,145 @@ public class DynamicHlsController : BaseJellyfinApiController
+@@ -1639,21 +1645,145 @@ public class DynamicHlsController : BaseJellyfinApiController
  
          return string.Format(
              CultureInfo.InvariantCulture,
@@ -170,11 +169,11 @@ index c69040d..f9c574d 100644
              segmentFormat,
              startNumber.ToString(CultureInfo.InvariantCulture),
              baseUrlParam,
--            EncodingUtils.NormalizePath(outputTsArg),
-+            EncodingUtils.NormalizePath(outputPrefix + "%d" + outputExtension),
+-            outputTsArg.EscapeProcessArgument(),
++            (outputPrefix + "%d" + outputExtension).EscapeProcessArgument(),
              hlsArguments,
--            EncodingUtils.NormalizePath(outputPath)).Trim();
-+            EncodingUtils.NormalizePath(outputPath));
+-            outputPath.EscapeProcessArgument()).Trim();
++            outputPath.EscapeProcessArgument());
 +    }
 +
 +    private bool TryGetSegmentMuxerSegmentStarts(StreamState state, [NotNullWhen(true)] out long[]? segmentStarts)
@@ -222,7 +221,7 @@ index c69040d..f9c574d 100644
 +            formatArguments,
 +            startNumber.ToString(CultureInfo.InvariantCulture),
 +            cutArguments,
-+            EncodingUtils.NormalizePath(outputPrefix + "%d" + outputExtension));
++            (outputPrefix + "%d" + outputExtension).EscapeProcessArgument());
 +    }
 +
 +    internal static string GetSegmentCutArguments(IReadOnlyList<long> segmentStarts, int startSegment)
@@ -310,10 +309,10 @@ index c69040d..f9c574d 100644
  
      /// <summary>
 diff --git i/MediaBrowser.Controller/MediaEncoding/EncodingHelper.cs w/MediaBrowser.Controller/MediaEncoding/EncodingHelper.cs
-index 8aeec3f..b17d4ce 100644
+index ebfa781..d6a34e1 100644
 --- i/MediaBrowser.Controller/MediaEncoding/EncodingHelper.cs
 +++ w/MediaBrowser.Controller/MediaEncoding/EncodingHelper.cs
-@@ -46,6 +46,16 @@ namespace MediaBrowser.Controller.MediaEncoding
+@@ -47,6 +47,16 @@ namespace MediaBrowser.Controller.MediaEncoding
          /// </summary>
          public const string LevelValidationRegexStr = @"-?[0-9]+(?:\.[0-9]+)?";
  
@@ -330,7 +329,7 @@ index 8aeec3f..b17d4ce 100644
          private const string _defaultMjpegEncoder = "mjpeg";
  
          private const string QsvAlias = "qs";
-@@ -2963,13 +2973,13 @@ namespace MediaBrowser.Controller.MediaEncoding
+@@ -3106,13 +3116,13 @@ namespace MediaBrowser.Controller.MediaEncoding
                  // Workaround this by adding 0.5s offset to the seeking time to get the exact keyframe on most videos.
                  // This will help subtitle syncing.
                  var isHlsRemuxing = state.IsVideoRequest && state.TranscodingType is TranscodingJobType.Hls && IsCopyCodec(state.OutputVideoCodec);
@@ -348,7 +347,7 @@ index 8aeec3f..b17d4ce 100644
  
                  seekParam += string.Format(CultureInfo.InvariantCulture, "-ss {0}", _mediaEncoder.GetTimeParameter(seekTick));
 diff --git i/src/Jellyfin.MediaEncoding.Hls/Playlist/DynamicHlsPlaylistGenerator.cs w/src/Jellyfin.MediaEncoding.Hls/Playlist/DynamicHlsPlaylistGenerator.cs
-index fb5027e..480cd97 100644
+index c970fd8..f703ac7 100644
 --- i/src/Jellyfin.MediaEncoding.Hls/Playlist/DynamicHlsPlaylistGenerator.cs
 +++ w/src/Jellyfin.MediaEncoding.Hls/Playlist/DynamicHlsPlaylistGenerator.cs
 @@ -31,21 +31,28 @@ public class DynamicHlsPlaylistGenerator : IDynamicHlsPlaylistGenerator

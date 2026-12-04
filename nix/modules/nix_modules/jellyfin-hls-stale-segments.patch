@@ -18,7 +18,7 @@ same delete.
 
 --- a/Jellyfin.Api/Controllers/DynamicHlsController.cs
 +++ b/Jellyfin.Api/Controllers/DynamicHlsController.cs
-@@ -1521,6 +1521,8 @@
+@@ -1497,6 +1497,8 @@
                      var (startSegment, startTimeTicks, segmentStarts) = GetRunStartPosition(state, segmentId, streamingRequest.CurrentRuntimeTicks);
                      streamingRequest.StartTimeTicks = startTimeTicks;
  
@@ -27,7 +27,7 @@ same delete.
                      state.WaitForPath = segmentPath;
                      job = await _transcodeManager.StartFfMpeg(
                          state,
-@@ -2219,6 +2221,35 @@
+@@ -2199,6 +2201,35 @@
          await DeleteFile(file.FullName, retryCount).ConfigureAwait(false);
      }
  

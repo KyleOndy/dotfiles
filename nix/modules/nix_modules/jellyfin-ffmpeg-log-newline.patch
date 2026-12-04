@@ -8,8 +8,8 @@ three days later, stamped with the deletion time.
 
 --- a/MediaBrowser.Controller/MediaEncoding/JobLogger.cs
 +++ b/MediaBrowser.Controller/MediaEncoding/JobLogger.cs
-@@ -33,7 +33,7 @@
- 
+@@ -32,7 +32,7 @@
+                     {
                          ParseLogLine(line, state);
  
 -                        var bytes = Encoding.UTF8.GetBytes(Environment.NewLine + line);

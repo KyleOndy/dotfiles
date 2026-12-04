@@ -10,16 +10,18 @@ let
   stateDir = "/var/lib/jellyfin";
   jfCfg = config.services.jellyfin;
 
-  # 17.0.0.0 targets ABI 10.11.0.0; 19.0.0.0 already targets 12.0.0.0.
-  # The hash is the one published beside the release asset.
+  # 19.0.0.0 targets ABI 12.0.0.0. The hash is the one published beside the
+  # release asset.
   playbackReporting = pkgs.fetchurl {
-    url = "https://github.com/jellyfin/jellyfin-plugin-playbackreporting/releases/download/v17/playback-reporting_17.0.0.0.zip";
-    sha256 = "e1a36ca85a66f0497e0c85647ba11235ef2c0506bdebcef659eb6353e7204573";
+    url = "https://github.com/jellyfin/jellyfin-plugin-playbackreporting/releases/download/v19/playback-reporting_19.0.0.0.zip";
+    hash = "sha256-ZZn22EQG4XChdtUXfd6gSvaC3bLzT+lCQ5LyqBpREYA=";
   };
 
-  # Complete encoding.xml for Jellyfin 10.11.x. Schema captured from a
-  # freshly-generated 10.11.10 encoding.xml. The hardware values describe the
-  # Intel Arc A380 in tiger, the only GPU in the fleet; there is nothing to
+  # Complete encoding.xml for Jellyfin 12.4. The four paths are left out, so
+  # Jellyfin uses the --ffmpeg the package passes and transcodes under
+  # cacheDir. HlsAudioSeekStrategy is left out too: XmlSerializer omits it at
+  # its default, TrimCopiedAudio. The hardware values describe the Intel Arc
+  # A380 in tiger, the only GPU in the fleet; there is nothing to
   # parameterize until there is a second one.
   encodingXml = pkgs.writeText "jellyfin-encoding.xml" ''
     <?xml version="1.0" encoding="utf-8"?>
@@ -50,7 +52,7 @@ let
       <VppTonemappingContrast>1</VppTonemappingContrast>
       <H264Crf>23</H264Crf>
       <H265Crf>28</H265Crf>
-      <EncoderPreset xsi:nil="true" />
+      <EncoderPreset>auto</EncoderPreset>
       <DeinterlaceDoubleRate>false</DeinterlaceDoubleRate>
       <DeinterlaceMethod>yadif</DeinterlaceMethod>
       <EnableDecodingColorDepth10Hevc>true</EnableDecodingColorDepth10Hevc>
@@ -65,6 +67,7 @@ let
       <AllowHevcEncoding>true</AllowHevcEncoding>
       <AllowAv1Encoding>true</AllowAv1Encoding>
       <EnableSubtitleExtraction>true</EnableSubtitleExtraction>
+      <SubtitleExtractionTimeoutMinutes>30</SubtitleExtractionTimeoutMinutes>
       <HardwareDecodingCodecs>
         <string>h264</string>
         <string>hevc</string>
@@ -78,7 +81,8 @@ let
     </EncodingOptions>
   '';
 
-  # Complete network.xml for Jellyfin 10.11.x, captured from tiger's.
+  # Complete network.xml, captured from tiger's on 10.11, whose
+  # NetworkConfiguration is identical to 12.4's.
   # KnownProxies is the Caddy site below: without it Jellyfin ignores
   # X-Forwarded-For and sees every proxied client as 127.0.0.1, so remote
   # viewers count as local and skip remote bitrate and access limits.
@@ -124,11 +128,11 @@ let
     </ReportPlaybackOptions>
   '';
 
-  # 7.0.0.0 targets ABI 10.11.2.0; 8 already targets 12.0.0.0. The hash is
-  # the one published beside the release asset.
+  # 8.0.0.0 targets ABI 12.0.0.0. The hash is the one published beside the
+  # release asset.
   subtitleExtract = pkgs.fetchurl {
-    url = "https://github.com/jellyfin/jellyfin-plugin-subtitleextract/releases/download/v7/subtitle-extract_7.0.0.0.zip";
-    sha256 = "1e7c5f0d97b22cbf6a9a71274321202abc28a1f901a9e1bfad11388b3f1373d2";
+    url = "https://github.com/jellyfin/jellyfin-plugin-subtitleextract/releases/download/v8/subtitle-extract_8.0.0.0.zip";
+    hash = "sha256-7YhoAkchyTIrxYwjePGWSZIdRdBkLXZNcmoCU1YyEYU=";
   };
 
   # Every other option keeps its default: all libraries, text and graphical
@@ -256,12 +260,12 @@ in
       enable = true;
       # Remuxed HLS drifts from its playlist after a resume and stalls the
       # Roku: https://github.com/jellyfin/jellyfin/issues/17966. The first
-      # patch is https://github.com/jellyfin/jellyfin/pull/18383 backported
-      # to 10.11.11; no release carries it. The second keeps a restarted run
+      # patch is https://github.com/jellyfin/jellyfin/pull/18383 at
+      # 39bdf800d550; no release carries it. The second keeps a restarted run
       # from serving a segment ffmpeg is still writing, which the first's
-      # in-place segment muxer makes frequent; 12.4 has the same race. The
-      # third ends each ffmpeg job log line with a newline, so Alloy ships a
-      # run's last line when it is written.
+      # in-place segment muxer makes frequent. The third ends each ffmpeg job
+      # log line with a newline, so Alloy ships a run's last line when it is
+      # written.
       package = pkgs.jellyfin.overrideAttrs (old: {
         patches = (old.patches or [ ]) ++ [
           ./jellyfin-remux-segment-cuts.patch
@@ -368,13 +372,6 @@ in
         # QSV and the OpenCL tone mapper both open only the render node.
         DevicePolicy = "closed";
         DeviceAllow = [ "/dev/dri/renderD128 rw" ];
-
-        # 10.11 aborts on some stops (an ObjectDisposedException from
-        # LimitedConcurrencyLibraryScheduler.DisposeAsync, fixed in 12.0 by
-        # jellyfin#17763), and streaming its ~10 GiB core to systemd-coredump
-        # outlasts the 15 s stop timeout. systemd-coredump drops a dump whose
-        # core limit is under a page without reading it.
-        LimitCORE = 0;
       };
 
       # Runs as jellyfin inside its sandbox, so the declared XML lands owned by
@@ -393,7 +390,7 @@ in
           ''}
         ''
         (mkIf cfg.installPlaybackReportingPlugin ''
-          plugin=${jfCfg.dataDir}/plugins/PlaybackReporting_17.0.0.0
+          plugin=${jfCfg.dataDir}/plugins/PlaybackReporting_19.0.0.0
           if [ ! -f "$plugin/meta.json" ]; then
             mkdir -p "$plugin"
             ${getExe pkgs.unzip} -o ${playbackReporting} -d "$plugin"
@@ -401,7 +398,7 @@ in
           install -m 0644 ${playbackReportingXml} ${jfCfg.configDir}/playback_reporting.xml
         '')
         (mkIf cfg.installSubtitleExtractPlugin ''
-          plugin=${jfCfg.dataDir}/plugins/SubtitleExtract_7.0.0.0
+          plugin=${jfCfg.dataDir}/plugins/SubtitleExtract_8.0.0.0
           if [ ! -f "$plugin/meta.json" ]; then
             mkdir -p "$plugin"
             ${getExe pkgs.unzip} -o ${subtitleExtract} -d "$plugin"
