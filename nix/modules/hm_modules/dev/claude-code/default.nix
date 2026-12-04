@@ -97,21 +97,21 @@ in
   options.hmFoundry.dev.claude-code.enable = mkEnableOption "Claude Code configuration";
 
   config = mkIf cfg.enable {
-    # Ensure Claude Code and required tools are installed
-    home.packages = with pkgs; [
-      claude-code
-      claudeOrch
-    ];
+    home.packages = [ claudeOrch ];
 
-    # settings.json is copied as a real writable file instead of the usual
-    # nix-store symlink: Claude Code persists permission grants and /config
-    # edits via atomic rename, which fails through a read-only store symlink
+    # settings.json is a real writable file instead of the usual nix-store
+    # symlink: Claude Code persists permission grants and /config edits via
+    # atomic rename, which fails through a read-only store symlink
     # (anthropics/claude-code#15786), and the bubblewrap sandbox refuses to
-    # start on one (#52525). The repo copy stays the source of truth; runtime
-    # edits survive only until the next home-manager switch.
-    home.activation.claudeCodeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      run install -D -m 0644 ${./settings.json} "$HOME/.claude/settings.json"
-    '';
+    # start on one (#52525). Every switch merges ./settings.json into it:
+    # declared keys win, arrays such as permissions.allow included, keys only
+    # Claude Code wrote survive, and a key dropped here stays until deleted by
+    # hand.
+    programs.claude-code = {
+      enable = true;
+      mutableSettings = true;
+      settings = importJSON ./settings.json;
+    };
 
     home.file = {
       # The shared instructions, then the sections that name Claude Code's
