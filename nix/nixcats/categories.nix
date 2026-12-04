@@ -97,11 +97,6 @@
       ale
       # Testing
       vim-test
-      # Debugging (DAP)
-      nvim-dap
-      nvim-dap-ui
-      telescope-dap-nvim
-      nvim-dap-virtual-text
       # Clojure
       conjure
       # Tmux integration

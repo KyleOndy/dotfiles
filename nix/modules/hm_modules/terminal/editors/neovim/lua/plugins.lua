@@ -13,7 +13,6 @@ local plugin_modules = {
   "plugins.ui",
   "plugins.editing",
   "plugins.ale",
-  "plugins.dap",
   "plugins.vim_test",
   "plugins.helm",
 }
