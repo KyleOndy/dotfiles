@@ -29,11 +29,15 @@ in
     memory = "12GiB";
   };
 
-  # Covers the system profile only. home-manager generations live in
-  # ~/.local/state/nix/profiles, which home.nix collects on its own.
-  nix.gc = {
-    automatic = true;
-    options = "--delete-older-than 7d";
+  nix = {
+    package = pkgs.nixVersions.latest;
+    # Covers the system profile only. home-manager generations live in
+    # ~/.local/state/nix/profiles, which home.nix collects on its own.
+    gc = {
+      automatic = true;
+      options = "--delete-older-than 7d";
+    };
+    optimise.automatic = true;
   };
 
   # Night Shift CLI tool

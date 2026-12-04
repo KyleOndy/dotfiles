@@ -5,9 +5,9 @@ client runs in. What the build can reach is a daemon-owned bit:
 `sandbox`. Nix defaults it to `false` everywhere but Linux and FreeBSD
 ([local-settings.hh](https://github.com/NixOS/nix/blob/979a87c97bef7b96cd4ec4b142188089851e47ad/src/libstore/include/nix/store/local-settings.hh#L361-L393)),
 and so does Determinate's nix-darwin module
-([default.nix](https://github.com/DeterminateSystems/determinate/blob/68e51a34285ceb664e74d078bcd46a15f984dfe4/modules/nix-darwin/default.nix#L594-L605)). trex sets it to `true` in
-`determinateNix.customSettings`, work-mac in
-`nix/modules/darwin_modules/base.nix`.
+([default.nix](https://github.com/DeterminateSystems/determinate/blob/68e51a34285ceb664e74d078bcd46a15f984dfe4/modules/nix-darwin/default.nix#L594-L605)). `nix/modules/darwin_modules/base.nix` sets it to
+`true` for both Macs, and trex passes it on to Determinate in
+`determinateNix.customSettings`.
 
 Measured on trex with `sandbox = false` (2026-10-10): a derivation built
 from inside the srt sandbox ran as `uid=351(_nixbld1)`, wrote a marker to `/tmp` (a write srt

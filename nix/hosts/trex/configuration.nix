@@ -39,33 +39,19 @@ in
   determinateNix = {
     enable = true; # also forces nix.enable = false for us
 
-    # base.nix's nix.settings are never written here, so the numtide cache
-    # it adds for the llm-agents packages has to be restated. The daemon
-    # reads these only at start: `make deploy-trex` restarts it when they
-    # change, and a bare `darwin-rebuild switch` leaves the old ones running.
-    #
-    # A plain `substituters` replaces Nix's built-in cache.nixos.org, so
-    # both lists carry it too.
+    # nix-darwin never writes nix.settings here, so these come across from
+    # base.nix, and builders-use-substitutes from nix-rosetta-builder. The
+    # daemon reads them only at start: `make deploy-trex` restarts it when
+    # they change, and a bare `darwin-rebuild switch` leaves the old ones
+    # running.
     customSettings = {
-      substituters = [
-        "https://cache.numtide.com"
-        "https://cache.nixos.org/"
-      ];
-      trusted-public-keys = [
-        "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
+      inherit (config.nix.settings) sandbox extra-sandbox-paths builders-use-substitutes;
+      # Plain lists, which replace Nix's built-in cache.nixos.org, so both
+      # carry it. alamode-nix-daemon.nix copies them into its own nix.conf.
+      substituters = config.nix.settings.extra-substituters ++ [ "https://cache.nixos.org/" ];
+      trusted-public-keys = config.nix.settings.extra-trusted-public-keys ++ [
         "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
       ];
-      builders-use-substitutes = true;
-      # Determinate's module defaults this to false, which leaves a build
-      # unconfined as _nixbld with the whole network. Fixed-output builds keep
-      # the network either way; docs/darwin-nix-sandbox.md has what this
-      # closes.
-      sandbox = true;
-      # Without it, a build with more than about 1,069 inputs fails to start:
-      # macOS caps each sandbox operation's path filters at 64 KiB
-      # (NixOS/nix#4119). The cost: any build can read the whole store and
-      # add entries to it. docs/darwin-nix-sandbox.md has the measurements.
-      extra-sandbox-paths = [ "/nix/store" ];
     };
 
     distributedBuilds = true;
@@ -141,12 +127,6 @@ in
 
   # Of trex's 32 GiB, held only while the builder VM is up.
   nix-rosetta-builder.memory = "12GiB";
-
-  # nix-darwin's nix.gc and nix.optimise (both turned on for every darwin
-  # host in nix/modules/darwin_modules/base.nix) assert `requires
-  # nix.enable`.
-  nix.gc.automatic = lib.mkForce false;
-  nix.optimise.automatic = lib.mkForce false;
 
   # determinate-nixd collects unreferenced paths by its own capacity rubric,
   # but it never deletes a generation, so every old system generation stays

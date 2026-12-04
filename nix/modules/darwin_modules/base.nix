@@ -1,9 +1,5 @@
 # Base darwin system configuration shared by all nix-darwin hosts.
-{
-  lib,
-  pkgs,
-  ...
-}:
+{ lib, ... }:
 {
   # The Linux builder VM. launchd holds its ssh port and boots it on the
   # first build; it powers off after onDemandLingerMinutes without one, so
@@ -21,13 +17,10 @@
     diskSize = "64GiB";
   };
 
+  # nix-darwin writes these to nix.conf only while it manages Nix, which it
+  # does on work-mac. trex hands the sandbox and substituter ones to
+  # Determinate's daemon (nix/hosts/trex/configuration.nix).
   nix = {
-    package = pkgs.nixVersions.latest;
-    gc = {
-      automatic = true;
-      options = lib.mkDefault "--delete-older-than 35d";
-    };
-    optimise.automatic = true;
     settings = {
       experimental-features = [
         "nix-command"
@@ -38,11 +31,12 @@
       # human too; darwin-rebuild runs under sudo, so switching is unaffected,
       # and a per-invocation --option on a restricted setting is refused.
       trusted-users = [ "root" ];
-      # nix defaults this to false on darwin, which leaves a build unconfined
-      # as _nixbld with the whole network. Fixed-output builds keep the
-      # network either way; docs/darwin-nix-sandbox.md has what this closes
-      # and what it costs (derivations carrying their own sandboxProfile do
-      # not build locally, so a cache miss on one of them fails).
+      # Nix and Determinate's module both default this to false on darwin,
+      # which leaves a build unconfined as _nixbld with the whole network.
+      # Fixed-output builds keep the network either way;
+      # docs/darwin-nix-sandbox.md has what this closes and what it costs
+      # (derivations carrying their own sandboxProfile do not build locally,
+      # so a cache miss on one of them fails).
       sandbox = true;
       # Without it, a build with more than about 1,069 inputs fails to start:
       # macOS caps each sandbox operation's path filters at 64 KiB
