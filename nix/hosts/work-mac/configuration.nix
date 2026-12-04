@@ -146,9 +146,11 @@ in
     };
   };
 
-  # Configure Night Shift at login
-  launchd.agents.nightshift = {
+  # Configure Night Shift at login. A user agent for the reason in
+  # nix/modules/darwin_modules/finder-sidebar.nix.
+  launchd.user.agents.nightshift = {
     serviceConfig = {
+      Label = "org.ondy.nightshift";
       ProgramArguments = [
         "/bin/sh"
         "-c"
