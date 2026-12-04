@@ -40,9 +40,7 @@ in
         ltrace
         molly-guard
         pciutils
-        qemu_full
         squashfsTools
-        virt-manager
       ];
   };
 }
