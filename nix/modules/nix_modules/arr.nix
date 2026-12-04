@@ -52,8 +52,9 @@ let
     };
   };
 
-  # Applied with mkDefault, so where the servarr modules already set a key
-  # (sonarr and radarr set most of these) their value stands.
+  # Applied with mkDefault, so where a module already sets a key (sonarr,
+  # radarr and bazarr set most of these) its value stands. ProtectSystem is
+  # forced below instead.
   # MemoryDenyWriteExecute is absent because the .NET JIT needs W+X pages.
   # ProcSubset is absent because "pid" hides /proc/mounts, where the *arrs
   # look up their root folder's free space; without it they report 0 and
@@ -62,7 +63,6 @@ let
   hardening = {
     CapabilityBoundingSet = "";
     NoNewPrivileges = true;
-    ProtectSystem = "strict";
     ProtectHome = true;
     PrivateTmp = true;
     PrivateDevices = true;
@@ -186,9 +186,13 @@ let
         }
 
         {
-          systemd.services.${name}.serviceConfig = mapAttrs (_: mkDefault) (
-            hardening // (spec.extraHardening or { })
-          );
+          systemd.services.${name}.serviceConfig =
+            mapAttrs (_: mkDefault) (hardening // (spec.extraHardening or { }))
+            // {
+              # ReadWritePaths only confines writes under strict. The bazarr
+              # module sets "full", which leaves all of /mnt writable.
+              ProtectSystem = mkForce "strict";
+            };
         }
 
         (mkIf (!dynamicUser) {
