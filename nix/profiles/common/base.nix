@@ -19,7 +19,7 @@ with lib;
     # Essential services
     services = {
       # lorri only supports Linux
-      lorri.enable = pkgs.stdenv.isLinux;
+      lorri.enable = pkgs.stdenv.hostPlatform.isLinux;
     };
 
     # Below stateVersion 20.09 these default to the evaluating shell's

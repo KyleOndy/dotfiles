@@ -1,6 +1,6 @@
 {
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
     nixpkgs-master.url = "github:nixos/nixpkgs/master";
     claude-code-nix = {
       url = "github:sadjow/claude-code-nix";
@@ -23,7 +23,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       # packages installed via home-manager use my nixpkgs
       inputs.nixpkgs.follows = "nixpkgs";
     };
@@ -33,7 +33,7 @@
     # feeds Determinate's own `nix` build, which they pin and test against.
     determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/3";
     nix-darwin = {
-      url = "github:LnL7/nix-darwin/nix-darwin-26.05";
+      url = "github:LnL7/nix-darwin/nix-darwin-26.11";
       # packages installed via nix-darwin use my nixpkgs
       inputs.nixpkgs.follows = "nixpkgs";
     };
@@ -182,20 +182,6 @@
           direnv = prev.direnv.overrideAttrs (_old: {
             doCheck = false;
           });
-        })
-
-        # pre-commit takes dotnet-sdk only for its dotnet tests, which nixpkgs
-        # disables. Hydra failed that dotnet on aarch64-darwin
-        # (hydra.nixos.org/build/354397700), and trex cannot build it: its
-        # sandboxProfile needs `sandbox = relaxed`.
-        # TODO: drop once cache.nixos.org serves nixos-26.05's dotnet-sdk for
-        # aarch64-darwin.
-        (final: prev: {
-          pre-commit =
-            if prev.stdenv.hostPlatform.isDarwin then
-              prev.pre-commit.override { dotnet-sdk = final.emptyDirectory; }
-            else
-              prev.pre-commit;
         })
 
         # zsh-histdb loses history when several shells are open. Both bugs are

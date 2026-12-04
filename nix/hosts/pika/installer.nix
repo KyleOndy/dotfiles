@@ -22,9 +22,9 @@
   networking.hostName = "pika-installer";
   services.avahi = {
     enable = true;
-    publish = {
-      enable = true;
-      addresses = true;
+    settings.publish = {
+      disable-publishing = false;
+      publish-addresses = true;
     };
   };
 

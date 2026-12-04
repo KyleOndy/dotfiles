@@ -20,7 +20,6 @@ in
       ripgrep
       fd
       tree
-      silver-searcher
 
       # Network tools
       curl

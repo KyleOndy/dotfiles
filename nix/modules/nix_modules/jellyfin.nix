@@ -263,7 +263,7 @@ in
       # third ends each ffmpeg job log line with a newline, so Alloy ships a
       # run's last line when it is written.
       package = pkgs.jellyfin.overrideAttrs (old: {
-        patches = old.patches ++ [
+        patches = (old.patches or [ ]) ++ [
           ./jellyfin-remux-segment-cuts.patch
           ./jellyfin-hls-stale-segments.patch
           ./jellyfin-ffmpeg-log-newline.patch

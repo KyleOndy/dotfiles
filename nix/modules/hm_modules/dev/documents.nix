@@ -18,8 +18,6 @@ in
     home.packages = with pkgs; [
       aspell
       aspellDicts.en
-      aspellDicts.en-computers
-      aspellDicts.en-science
       proselint
       dos2unix
       ispell

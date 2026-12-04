@@ -31,7 +31,7 @@ in
         # Additional Clojure tools (always with dev for now)
         babashka-scripts
       ]
-      ++ lib.optionals stdenv.isLinux [
+      ++ lib.optionals stdenv.hostPlatform.isLinux [
         # Linux-specific tools and system utilities
         atop
         babashka

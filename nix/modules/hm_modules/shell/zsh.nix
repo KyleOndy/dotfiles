@@ -43,7 +43,7 @@ in
           cdtmp = "cd $(mktemp -d)";
           cdg = "cd $(git root)";
           claude-caffeine =
-            if pkgs.stdenv.isLinux then
+            if pkgs.stdenv.hostPlatform.isLinux then
               "systemd-inhibit --what=idle:sleep:handle-lid-switch --who='Claude Code' --why='Active AI coding session' claude"
             else
               "caffeinate -disu claude";
@@ -660,7 +660,7 @@ in
         defaultOptions = [
           "--no-height --no-reverse"
         ];
-        historyWidgetOptions = [
+        historyWidget.options = [
           "--preview 'echo {}' --preview-window down:3"
         ];
       };

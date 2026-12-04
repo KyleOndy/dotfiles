@@ -33,10 +33,13 @@ in
   # UDP 5353.
   services.avahi = {
     enable = true;
-    allowInterfaces = [ "wlan0" ];
-    publish = {
-      enable = true;
-      userServices = true;
+    settings = {
+      server.allow-interfaces = [ "wlan0" ];
+      publish = {
+        disable-publishing = false;
+        disable-user-service-publishing = false;
+        publish-addresses = true;
+      };
     };
   };
 

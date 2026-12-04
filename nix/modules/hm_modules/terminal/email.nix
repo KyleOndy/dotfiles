@@ -43,7 +43,7 @@ in
       # unread comes from the S flag alone. A flag-mapped tag (draft, flagged,
       # passed, replied, unread) set here or in postNew is written into the
       # filename, and mbsync pushes it over every other client.
-      new.tags = [ ];
+      settings.new.tags = [ ];
       hooks = {
         # One mbsync per channel, not --all. isync 1.5.1 resolves each server
         # in a forked child (src/socket.c), and on macOS that child can

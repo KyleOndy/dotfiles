@@ -13,7 +13,7 @@ let
     [
       virtualenv
     ]
-    ++ optionals (!stdenv.isDarwin) [
+    ++ optionals (!stdenv.hostPlatform.isDarwin) [
       # TOOD: packages below _should_ work on darwin, I just need to fix them and
       #       contribute upstream.
       debugpy # dap implementation

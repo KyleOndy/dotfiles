@@ -36,7 +36,7 @@
   defaultWritePaths ? [ ],
   defaultReadPaths ? [ ],
   defaultSystemReadPaths ?
-    if stdenv.isDarwin then
+    if stdenv.hostPlatform.isDarwin then
       [
         "/nix"
         "/etc"
@@ -121,7 +121,7 @@ let
     vips
     llm-agents.sandbox-runtime
   ]
-  ++ lib.optionals stdenv.isLinux [ bubblewrap ];
+  ++ lib.optionals stdenv.hostPlatform.isLinux [ bubblewrap ];
   # The client's own, so it never reads Determinate's /etc/nix/nix.conf,
   # whose settings upstream nix warns are unknown.
   nixClientConf = writeTextDir "nix.conf" ''

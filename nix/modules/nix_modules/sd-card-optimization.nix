@@ -42,29 +42,18 @@ in
       ];
     };
 
-    # Optimize systemd journal for minimal disk writes
-    services.journald.extraConfig = ''
-      # Store journal in RAM only (volatile storage)
-      Storage=volatile
-
-      # Limit journal size in RAM
-      RuntimeMaxUse=50M
-      RuntimeMaxFileSize=10M
-
-      # Keep only recent logs
-      MaxRetentionSec=1h
-      MaxFileSec=5min
-
-      # Reduce write frequency - batch writes
-      SyncIntervalSec=60s
-      RateLimitIntervalSec=30s
-      RateLimitBurst=10000
-
-      # Forward to syslog/kmsg at lower priority to reduce duplicates
-      ForwardToSyslog=no
-      ForwardToKMsg=no
-      ForwardToConsole=no
-    '';
+    # The journal stays in RAM. alloy ships it to Loki, so an hour is enough.
+    services.journald.settings.Journal = {
+      Storage = "volatile";
+      RuntimeMaxUse = "50M";
+      RuntimeMaxFileSize = "10M";
+      MaxRetentionSec = "1h";
+      MaxFileSec = "5min";
+      SyncIntervalSec = "60s";
+      ForwardToSyslog = false;
+      ForwardToKMsg = false;
+      ForwardToConsole = false;
+    };
 
     # Optional: zram compressed swap for emergency memory pressure
     # Uses RAM for swap with compression (no SD card writes)

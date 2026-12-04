@@ -22,7 +22,7 @@ in
       };
     };
 
-    home.packages = optionals pkgs.stdenv.isLinux [
+    home.packages = optionals pkgs.stdenv.hostPlatform.isLinux [
       pkgs.wl-clipboard # needed since upgrading
     ];
   };

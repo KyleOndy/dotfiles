@@ -148,25 +148,25 @@ in
         docker-compose
         lazydocker
       ]
-      ++ optionals pkgs.stdenv.isDarwin [
+      ++ optionals pkgs.stdenv.hostPlatform.isDarwin [
         pkgs.master.colima
         pkgs.master.lima
       ];
 
-    home.sessionVariables = mkIf pkgs.stdenv.isDarwin {
+    home.sessionVariables = mkIf pkgs.stdenv.hostPlatform.isDarwin {
       DOCKER_HOST = "unix://\${HOME}/.colima/default/docker.sock";
       # Fix testcontainers-go socket mount path for Colima
       TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE = "/var/run/docker.sock";
     };
 
-    programs.zsh.shellAliases = mkIf pkgs.stdenv.isDarwin {
+    programs.zsh.shellAliases = mkIf pkgs.stdenv.hostPlatform.isDarwin {
       colima-start = "colima start ${colimaCommonArgs} --verbose=false 2>/dev/null";
       colima-start-rosetta = "colima start ${colimaCommonArgs} --vm-type vz --vz-rosetta --verbose=false 2>/dev/null";
       colima-start-k8s = "colima start ${colimaCommonArgs} --kubernetes --verbose=false 2>/dev/null";
     };
 
     # Colima launchd service (macOS only)
-    launchd.agents.colima = mkIf (pkgs.stdenv.isDarwin && cfg.service.enable) {
+    launchd.agents.colima = mkIf (pkgs.stdenv.hostPlatform.isDarwin && cfg.service.enable) {
       enable = true;
       config = {
         Label = "com.github.abiosoft.colima";

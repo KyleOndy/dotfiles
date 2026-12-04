@@ -15,7 +15,7 @@ in
 
   config = mkIf cfg.enable {
     home.packages = with pkgs; [
-      terraform_1
+      terraform
 
       # hashi-related
       terraform-docs # auto documentation generation
