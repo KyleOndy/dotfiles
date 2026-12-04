@@ -46,9 +46,8 @@ and upstream 2.35.3 and 2.34.9 fix them.
 - **[GHSA-hf6w-2rg9-v84g](https://github.com/NixOS/nix/security/advisories/GHSA-hf6w-2rg9-v84g)**
   (medium): the scripted installer only. trex used Determinate's.
 
-trex runs 3.23.2 since 2026-10-14, and tiger, pika and cogsworth run 2.35.3
-through the `nix-upstream` overlay in `flake.nix`; work-mac moves on its
-next deploy. The fix exposed a macOS limit: a sandbox profile holds about
+trex runs 3.23.2 since 2026-10-14. The other hosts run nixpkgs' own nix,
+2.35.6 or later on nixos-26.11. The fix exposed a macOS limit: a sandbox profile holds about
 1,069 store paths, so larger builds failed to start until
 `extra-sandbox-paths = /nix/store`
 ([darwin-nix-sandbox.md](darwin-nix-sandbox.md#large-builds)). The
@@ -357,14 +356,13 @@ determinate-nix-3.21.8     "read through a search-only directory"
 determinate-nix-3.23.2     error: opening directory '.../repro/locked': Permission denied
 ```
 
-The fix is `O_SEARCH`, which needs only search permission.
-[alamode-nix-client](../nix/pkgs/alamode-nix-client/default.nix) is the
-`nix-upstream` input built the way its own packages.nix builds it, plus
-[o-search.patch](../nix/pkgs/alamode-nix-client/o-search.patch). Only nix's
-own components rebuild, about 6 minutes. `checks.aarch64-darwin.alamode-nix-client`
-runs the 0311 reproducer and is part of `.pi/verify.json`, so a session that
-edits the client finds out. The patch is not sent upstream yet. Pinning a
-client older than 2.35.2 was rejected: sessions should move with Nix.
+Upstream fixed it in 2.35.5
+([NixOS/nix#16770](https://github.com/NixOS/nix/pull/16770)), so
+`alamode-nix-client` is nixpkgs' `nixVersions.latest`.
+`checks.aarch64-darwin.alamode-nix-client` runs the 0311 reproducer and is
+part of `.pi/verify.json`, so a nix bump that regresses it fails the
+verifier. Pinning a client older than 2.35.2 was rejected: sessions should
+move with Nix.
 
 Measured inside srt with the patched client, against the main daemon's
 socket (the spike daemon was gone by then): `pathExists` and an absolute
@@ -623,11 +621,9 @@ and the deletion of a running build's input (Q2).
 
 ## Cost
 
-- **Done**: the spike, the client patch carried in the repo with its check,
-  the darwin module, the alamode wiring, the canary, the grant docs, and
-  the deploy to trex with a session building through it. The patch
-  rebuilds nix's own components on every nix-upstream bump until upstream
-  takes it or another fix lands.
+- **Done**: the spike, the client check, the darwin module, the alamode
+  wiring, the canary, the grant docs, and the deploy to trex with a session
+  building through it.
 - **Left**: the items under [Deployed](#deployed) that are still untested.
 - No proxy, no CA, and no allowlist to curate.
 

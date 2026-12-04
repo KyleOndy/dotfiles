@@ -1,6 +1,6 @@
-# The reproducer from nix/pkgs/alamode-nix-client/o-search.patch: a file
-# beneath a directory that grants search but not read. Unpatched 2.35 fails
-# with "opening directory ... Permission denied".
+# A file beneath a directory that grants search but not read, the shape srt
+# gives a session's ancestors. nix 2.35.2 through 2.35.4 fail it with
+# "opening directory ... Permission denied" (NixOS/nix#16770).
 { pkgs }:
 pkgs.runCommand "alamode-nix-client-check" { nativeBuildInputs = [ pkgs.alamode-nix-client ]; } ''
   export HOME=$TMPDIR NIX_CONF_DIR=$TMPDIR/conf
