@@ -219,21 +219,12 @@ in
   };
 
   services = {
-    zfs = {
-      autoScrub.enable = true;
-      autoSnapshot.enable = false;
-    };
+    zfs.autoScrub.enable = true;
     sanoid = {
       enable = true;
-      extraArgs = [
-        "--verbose"
-        "--cron" # create snapshots, then purge expired ones
-      ];
+      extraArgs = [ "--verbose" ];
       datasets = {
         "storage/backups" = {
-          autosnap = true;
-          autoprune = true;
-
           # Long history lives on pika (monthly 36, yearly 15). pika never
           # snapshots, so these tiers exist to create what it keeps: 0 would
           # starve it, 1 still creates one per period.
@@ -243,9 +234,6 @@ in
           yearly = 1;
         };
         "storage/photos" = {
-          autosnap = true;
-          autoprune = true;
-
           # Same split as storage/backups: pika keeps monthly 24, yearly 10.
           hourly = 0;
           daily = 8;
@@ -253,9 +241,6 @@ in
           yearly = 1;
         };
         "storage/projects" = {
-          autosnap = true;
-          autoprune = true;
-
           # Video projects: hundreds of GB of write-once camera footage
           # sitting next to a few hundred KB of edit decisions that change
           # every session. Hourly exists for the second of those and is
@@ -264,18 +249,14 @@ in
           #
           # No yearly tier, unlike the two above, and that asymmetry is the
           # point. A project is finite: it ships, the footage gets deleted,
-          # and a yearly snapshot would pin those blocks for a year on a pool
-          # already at 85%. Retention here is sized to survive an accident,
-          # not to archive.
+          # and a yearly snapshot would pin those blocks for a year.
+          # Retention here is sized to survive an accident, not to archive.
           hourly = 24;
           daily = 30;
           monthly = 2;
           yearly = 0;
         };
         "storage/media" = {
-          autosnap = true;
-          autoprune = true;
-
           # Re-acquirable, so not replicated. Three days is enough to undo a
           # mass delete or encryption by a media-group process, and is how
           # long a deleted or upgraded file keeps holding its space.
@@ -373,32 +354,26 @@ in
     "/mnt/scratch-fast" = {
       device = "scratch/scratch";
       fsType = "zfs";
-      neededForBoot = false;
     };
     "/mnt/backups" = {
       device = "storage/backups";
       fsType = "zfs";
-      neededForBoot = false;
     };
     "/mnt/data" = {
       device = "storage/data";
       fsType = "zfs";
-      neededForBoot = false;
     };
     "/mnt/media" = {
       device = "storage/media";
       fsType = "zfs";
-      neededForBoot = false;
     };
     "/mnt/scratch-big" = {
       device = "storage/scratch-big";
       fsType = "zfs";
-      neededForBoot = false;
     };
     "/mnt/photos" = {
       device = "storage/photos";
       fsType = "zfs";
-      neededForBoot = false;
     };
     # Working video projects: the Resolve trees under ~/resolve on trex plus
     # the Resolve project library, pushed by backup-resolve-projects.
@@ -415,7 +390,6 @@ in
     "/mnt/projects" = {
       device = "storage/projects";
       fsType = "zfs";
-      neededForBoot = false;
     };
     # Immich library lives on its own dataset rather than sharing storage/photos
     # with the laptop dump, so it stays out of that dataset's snapshot policy.
@@ -423,7 +397,6 @@ in
     "/mnt/immich" = {
       device = "storage/immich";
       fsType = "zfs";
-      neededForBoot = false;
     };
     # About 21 GB, all of it extracted from the media files and rebuilt by
     # the Subtitle Extract plugin's nightly run, so scratch, which nothing
@@ -432,7 +405,6 @@ in
     ${jellyfinSubtitles} = {
       device = "scratch/jellyfin-subtitles";
       fsType = "zfs";
-      neededForBoot = false;
     };
   };
   # Without the mount, Jellyfin would refill the cache on the root disk.

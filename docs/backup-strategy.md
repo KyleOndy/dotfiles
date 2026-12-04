@@ -278,15 +278,16 @@ of the data.
 Sanoid runs at `tiger/configuration.nix:98`, covering `storage/backups`
 (hourly 4, daily 31, monthly 3, yearly 1), `storage/photos` (daily 8,
 monthly 3, yearly 1) and `storage/projects` (hourly 24, daily 30, monthly
-2, no yearly). `autoScrub` is on at `:95`, `autoSnapshot` off at `:96`.
+2, no yearly). `autoScrub` is on, and `autoSnapshot` stays at its default,
+off.
 
 `storage/projects` is the only one without a yearly tier, and the asymmetry
 is deliberate. A video project is finite: it ships, the footage gets
-deleted, and a yearly snapshot would pin those blocks for a year on a pool
-already near 80%. Its retention is sized to survive an accident, not to
-archive. Hourly is there for the few hundred KB of edit decisions that
-change every session, and costs almost nothing for the footage beside them,
-since unchanged blocks are shared between snapshots rather than copied.
+deleted, and a yearly snapshot would pin those blocks for a year. Its
+retention is sized to survive an accident, not to archive. Hourly is there
+for the few hundred KB of edit decisions that change every session, and
+costs almost nothing for the footage beside them, since unchanged blocks
+are shared between snapshots rather than copied.
 
 Long history is pika's job, not tiger's. tiger keeps enough to undo a
 mistake without touching the replica, and its monthly and yearly tiers
