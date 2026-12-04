@@ -2,8 +2,6 @@
 {
   lib,
   stdenv,
-  pkgs,
-  ffmpeg,
   gawk,
 }:
 
@@ -12,11 +10,6 @@ stdenv.mkDerivation {
   version = "20260724";
 
   src = ./.;
-
-  buildInputs = [
-    ffmpeg
-    gawk
-  ];
 
   installPhase = ''
     mkdir -p $out/bin
