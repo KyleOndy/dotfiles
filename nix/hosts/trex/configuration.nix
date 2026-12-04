@@ -109,6 +109,11 @@ in
     ];
   };
 
+  # nix-darwin sets NIX_PATH only while it manages Nix, and Determinate's
+  # nix.conf otherwise resolves <nixpkgs>, for nix-shell -p and
+  # `import <nixpkgs>`, to FlakeHub's nixpkgs-weekly.
+  environment.variables.NIX_PATH = "nixpkgs=${config.nixpkgs.flake.source}";
+
   # The daemon alamode sessions build through: no network for any build it
   # runs. home.nix hands its socket to alamode.
   systemFoundry.alamodeNixDaemon.enable = true;

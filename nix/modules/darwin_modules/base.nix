@@ -57,7 +57,6 @@
         "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
       ];
     };
-    nixPath = [ "nixpkgs=${pkgs.path}" ];
   };
 
   # Enable TouchID for sudo (nice quality of life improvement)
