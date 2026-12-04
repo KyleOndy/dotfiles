@@ -2190,6 +2190,15 @@ in
                 description: "A component that is not healthy has usually stopped shipping its logs. The component and its error are on alloy's UI page, or in journalctl -u alloy."
     '';
 
+    # vmalert exits at start on a rule it cannot parse, and the InstanceDown
+    # that would report it is one of its own rules.
+    system.checks = [
+      (pkgs.runCommand "vmalert-rules-check" { nativeBuildInputs = [ pkgs.victoriametrics ]; } ''
+        vmalert -dryRun -rule=${config.environment.etc."vmalert/rules.yml".source}
+        touch $out
+      '')
+    ];
+
     systemd.services.vmalert = {
       description = "vmalert - evaluation of alerting rules";
       wantedBy = [ "multi-user.target" ];
