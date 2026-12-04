@@ -21,6 +21,7 @@
     nixos-lima = {
       url = "github:nixos-lima/nixos-lima";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nixpkgs-unstable.follows = "nixpkgs";
     };
     home-manager = {
       url = "github:nix-community/home-manager/release-26.11";
@@ -55,7 +56,10 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    deploy-rs.url = "github:serokell/deploy-rs";
+    deploy-rs = {
+      url = "github:serokell/deploy-rs";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     nixCats = {
       url = "github:BirdeeHub/nixCats-nvim";
     };
@@ -75,6 +79,7 @@
     cogsworth = {
       url = "git+ssh://git@github.com/KyleOndy/cogsworth?ref=main";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.pre-commit-hooks.follows = "pre-commit-hooks";
     };
     # Work-specific configuration. Default is a no-op stub.
     # Override on work machines with the work flake's directory, which is that
@@ -228,8 +233,8 @@
       forAllSystems = inputs.nixpkgs.lib.genAttrs supportedSystems;
 
       # deploy-rs's own lib.activate.nixos bakes in a `deploy-rs` binary built
-      # from deploy-rs's own flake (its own, disjoint, stale nixpkgs pin), not
-      # from our nixpkgs. cache.nixos.org never serves that exact derivation,
+      # from deploy-rs's own source, not nixpkgs's package of it.
+      # cache.nixos.org never serves that exact derivation,
       # so every deploy compiles it from source. Override it with nixpkgs's
       # own (Hydra-cached) deploy-rs package, per upstream's documented fix:
       # https://github.com/serokell/deploy-rs/blob/6d3087eedff75a715b40c0e124ba15d2dd7bec28/README.md#L92-L116
