@@ -94,8 +94,10 @@ opt.isfname:remove({ ":", "=", "+" })
 -- Shorter messages
 opt.shortmess:append("c")
 
--- Spell files
-opt.spellfile = { "~/.config/nvim/spell/en.utf-8.add", "~/.config/nvim/spell/shared.en.utf-8.add" }
+-- zg adds to the first, a personal list; the second is home-manager's and
+-- read-only. Set from Lua, the option does not expand ~.
+local spell_dir = vim.fn.expand("~/.config/nixCats-nvim/spell/")
+opt.spellfile = { spell_dir .. "en.utf-8.add", spell_dir .. "shared.en.utf-8.add" }
 
 -- Colorscheme configuration
 -- I really like dark and warm color schemes. I used to rock a fork of
