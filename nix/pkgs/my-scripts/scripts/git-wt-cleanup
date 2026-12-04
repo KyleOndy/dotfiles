@@ -68,18 +68,16 @@ get_worktree_info() {
 		fi
 	fi
 
-	# Check if remote branch exists
+	# Deleted means the branch's configured upstream ref is gone, not that
+	# origin has no branch of the same name: a branch made from origin/main
+	# tracks origin/main.
 	remote_deleted=false
-	if ! git show-ref --verify --quiet "refs/remotes/origin/$branch" 2>/dev/null; then
-		# Branch doesn't exist on remote
-		# But check if it's a local-only branch that was never pushed
-		local has_upstream
-		has_upstream=$(git -C "$path" rev-parse --abbrev-ref '@{upstream}' 2>/dev/null || echo "")
-		if [[ -z $has_upstream ]]; then
-			remote_deleted="never-pushed"
-		else
-			remote_deleted=true
-		fi
+	local upstream_ref
+	upstream_ref=$(git -C "$path" for-each-ref --format='%(upstream)' "refs/heads/$branch")
+	if [[ -z $upstream_ref ]]; then
+		remote_deleted="never-pushed"
+	elif ! git -C "$path" show-ref --verify --quiet "$upstream_ref"; then
+		remote_deleted=true
 	fi
 
 	# Check for uncommitted changes
@@ -460,7 +458,8 @@ Dry run:
     → Preview what would be removed without actually removing
 
 Safety:
-  - Worktrees with uncommitted changes require confirmation or --force
+  - Automated modes never force, so git refuses a worktree with uncommitted
+    or untracked files; interactive mode asks, then forces
   - Worktrees with unpushed commits are highlighted and require confirmation
   - Unpushed means on no remote branch, so a squash-merged branch counts
   - Default branch worktrees are never automatically removed
