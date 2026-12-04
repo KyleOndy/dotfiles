@@ -250,9 +250,9 @@ in
               is_in_git_repo || return
               ${pkgs.git}/bin/git branch -a --color=always | ${pkgs.gnugrep}/bin/grep -v '/HEAD\s' | ${pkgs.coreutils}/bin/sort |
               _fzf  --tac --preview-window right:70% \
-                --preview '${pkgs.git}/bin/git log --oneline --graph --date=short --color=always --pretty="format:%C(auto)%cd %h%d %s" $(${pkgs.gnugrep}/bin/sed s/^..// <<< {} | ${pkgs.coreutils}/bin/cut -d" " -f1) | ${pkgs.coreutils}/bin/head -'$LINES |
-              ${pkgs.gnugrep}/bin/sed 's/^..//' | ${pkgs.coreutils}/bin/cut -d' ' -f1 |
-              ${pkgs.gnugrep}/bin/sed 's#^remotes/##'
+                --preview '${pkgs.git}/bin/git log --oneline --graph --date=short --color=always --pretty="format:%C(auto)%cd %h%d %s" $(${pkgs.gnused}/bin/sed s/^..// <<< {} | ${pkgs.coreutils}/bin/cut -d" " -f1) | ${pkgs.coreutils}/bin/head -'$LINES |
+              ${pkgs.gnused}/bin/sed 's/^..//' | ${pkgs.coreutils}/bin/cut -d' ' -f1 |
+              ${pkgs.gnused}/bin/sed 's#^remotes/##'
             }
 
             # A helper function to join multi-line output from fzf
