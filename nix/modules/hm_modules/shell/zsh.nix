@@ -431,7 +431,7 @@ in
 
               # Fast path: skip check for non-push commands (99% of git usage)
               if [[ "$1" != "push" ]]; then
-                ${pkgs.git}/bin/git "$@"
+                command git "$@"
                 return
               fi
 
@@ -444,13 +444,13 @@ in
                   local NC='\033[0m' # No Color
                   # write to stderr
                   >&2 echo -e "''${RED}Whoa there cowboy! Perhaps you should use --force-with-lease instead of ruining someone's day.''${NC}"
-                  >&2 echo -e "''${RED}If you really want to --force, call the git binary directly.''${NC}"
-                  >&2 echo -e "''${RED}    ${pkgs.git}/bin/git''${NC}"
+                  >&2 echo -e "''${RED}If you really want to --force, bypass this function:''${NC}"
+                  >&2 echo -e "''${RED}    command git push --force''${NC}"
                   return 1
                 fi
               done
 
-              ${pkgs.git}/bin/git "$@"
+              command git "$@"
             }
 
             # tmux-fzf config
