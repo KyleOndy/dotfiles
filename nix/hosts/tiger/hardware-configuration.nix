@@ -44,8 +44,4 @@
   swapDevices = [ { device = "/dev/disk/by-uuid/848dbbe7-668e-4351-a451-f2be0f6b947e"; } ];
 
   hardware.cpu.amd.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
-  # high-resolution display
-  hardware.graphics = {
-    enable32Bit = true;
-  };
 }
