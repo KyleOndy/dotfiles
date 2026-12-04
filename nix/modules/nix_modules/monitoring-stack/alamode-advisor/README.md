@@ -26,6 +26,10 @@ The module is `../alamode-advisor.nix`. Prompts and tools live beside this file.
 - **`/var/lib/alamode-advisor/reports/`**: every report, named
   `<utc>-<kind>-<name>.md`. Group `alamode-advisor` can read them, and kyle is in
   it.
+- **`/var/lib/alamode-advisor/sessions/<report name>/`**: the pi session
+  behind that report, as JSONL: the task, every tool call with its arguments
+  and result, and the answer. Kept 30 days, readable by the same group. It
+  names the model, so it stays on tiger.
 - **`/var/lib/alamode-advisor/seen-alerts`**: `<fingerprint> <epoch seconds>`
   for each alert already triaged, with the last time a run saw it firing. An
   alert is triaged again only after 6 hours without firing, so a flapping

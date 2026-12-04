@@ -15,6 +15,11 @@
 # ALAMODE_ADVISOR_*_URL endpoints.
 
 readonly REPORTS="${STATE_DIRECTORY}/reports"
+# pi's session behind each report, in a directory named after it: the task,
+# every tool call with its arguments and result, and the answer. It names
+# the model, so it stays on tiger and is never mailed.
+readonly SESSIONS="${STATE_DIRECTORY}/sessions"
+readonly SESSION_KEEP_DAYS=30
 # "<fingerprint> <epoch seconds>" per line: each alert already triaged, and
 # the last time a run saw it firing.
 readonly SEEN="${STATE_DIRECTORY}/seen-alerts"
@@ -57,7 +62,8 @@ if [[ -s $ALAMODE_ADVISOR_ACKS ]]; then
 fi
 readonly acks
 
-mkdir -p "$REPORTS" "$PI_CODING_AGENT_DIR"
+mkdir -p "$REPORTS" "$SESSIONS" "$PI_CODING_AGENT_DIR"
+find "$SESSIONS" -mindepth 1 -maxdepth 1 -mtime +"$SESSION_KEEP_DAYS" -exec rm -rf -- {} +
 ln -sf "${CREDENTIALS_DIRECTORY}/models.json" "${PI_CODING_AGENT_DIR}/models.json"
 ln -sf "${CREDENTIALS_DIRECTORY}/seats" "${HOME}/seats"
 # A copy, since pi writes its settings file.
@@ -73,7 +79,6 @@ readonly MODEL
 
 readonly PI_ARGS=(
 	--print
-	--no-session
 	--offline
 	--no-extensions
 	--no-skills
@@ -106,7 +111,7 @@ advise() {
 
 	# pi reads a non-TTY stdin to its end and adds it to the prompt, and the
 	# caller's stdin may be the rest of the alert list.
-	timeout "$RUN_TIMEOUT" pi "${PI_ARGS[@]}" "$task" </dev/null >"${work}.out" 2>"${work}.err" || status=$?
+	timeout "$RUN_TIMEOUT" pi "${PI_ARGS[@]}" --session-dir "${SESSIONS}/${file%.md}" "$task" </dev/null >"${work}.out" 2>"${work}.err" || status=$?
 
 	# The model sometimes opens with a line about its evidence before the
 	# verdict.

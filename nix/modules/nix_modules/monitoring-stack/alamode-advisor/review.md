@@ -137,7 +137,9 @@ Then these sections, numbered straight through so Kyle can answer "do 1-4 and
    tomorrow's sweep would report again.
 6. **Advisor**: this batch's wrong findings grouped by cause, each with the
    change to `alamode-advisor/system.md`, a `sweep-*.md` or `tools.ts` that
-   would stop it.
+   would stop it. The cause is in the report's session, which holds every
+   query it ran and what came back:
+   `ssh tiger 'jq -c "select(.type==\"message\") | .message.content[]? | select(.type==\"toolCall\") | [.name, .arguments]" /var/lib/alamode-advisor/sessions/<report name>/*.jsonl'`.
 
 A firing alert with nothing to do still gets a line: why it fires, when it
 clears, and whether a silence fits. Questions go last, one line each. Then
