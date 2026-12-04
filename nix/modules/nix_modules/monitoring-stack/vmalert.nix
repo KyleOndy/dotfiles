@@ -389,12 +389,14 @@ in
                 description: "SonarrImportBlocked, RadarrImportBlocked and LidarrImportBlocked read its last sweep, so they are blind until it runs. journalctl -u arr-queue-janitor on tiger says why: usually the app's API was unreachable."
 
             # Each app's System > Status page: download client unreachable,
-            # root folder missing, import lists failing. UpdateCheck is noise
-            # where nixpkgs picks the version; the two indexer status checks
-            # flap with Prowlarr's own backoff, and ProwlarrIndexerDown
-            # covers indexers instead.
+            # root folder missing, import lists failing. UpdateCheck, and
+            # ServerSideNotificationService relaying the notices the vendor
+            # pushes for this version and update branch, are noise where
+            # nixpkgs picks the version; the two indexer status checks flap
+            # with Prowlarr's own backoff, and ProwlarrIndexerDown covers
+            # indexers instead.
             - alert: ArrHealthIssue
-              expr: max by (host, job, source, type, message, wikiurl) (max_over_time({__name__=~"(sonarr|radarr|lidarr|prowlarr|bazarr)_system_health_issues",source!~"UpdateCheck|IndexerStatusCheck|IndexerLongTermStatusCheck"}[1h])) == 1
+              expr: max by (host, job, source, type, message, wikiurl) (max_over_time({__name__=~"(sonarr|radarr|lidarr|prowlarr|bazarr)_system_health_issues",source!~"UpdateCheck|ServerSideNotificationService|IndexerStatusCheck|IndexerLongTermStatusCheck"}[1h])) == 1
               for: 2h
               labels:
                 severity: warning
