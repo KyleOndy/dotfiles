@@ -56,6 +56,7 @@ readonly S3_LITTER_EXCLUDES=(
 )
 
 bucket_name=""
+footage_skipped=0
 
 # --delete against a source that is missing or empty is not a backup, it is a
 # one-command wipe of the copy that exists to survive exactly that mistake.
@@ -169,13 +170,26 @@ sync_to_s3() {
 # Getting this wrong is expensive rather than cosmetic: the footage silently
 # lands here too, at Standard-IA and a second time.
 #   https://docs.aws.amazon.com/cli/latest/reference/s3/#use-of-exclude-and-include-filters
+#
+# awscli stats every file before it applies a filter, so without
+# --no-follow-symlinks a link into an unplugged SSD under the excluded footage
+# warns, sync exits 2, and errexit ends the run before the library.
 push_project() {
-	push_s3 "$1" "project/$2" STANDARD_IA \
+	push_s3 "$1" "project/$2" STANDARD_IA --no-follow-symlinks \
 		--exclude "$FOOTAGE_DIR/*" --exclude "*/$FOOTAGE_DIR/*"
 }
 
+# The footage pass has to follow links, since that is how footage on the SSD
+# gets uploaded. A dangling one lists as absent, and --delete would put a
+# delete marker on its footage in the bucket, so a project with one waits for
+# a run with the SSD connected.
 push_footage() {
 	[ -d "$1/$FOOTAGE_DIR" ] || return 0
+	if [ -n "$(find "$1/$FOOTAGE_DIR" -xtype l -print -quit)" ]; then
+		echo "  $1/$FOOTAGE_DIR SKIPPED: it links to a drive that is not connected" >&2
+		footage_skipped=1
+		return 0
+	fi
 	push_s3 "$1/$FOOTAGE_DIR" "footage/$2" DEEP_ARCHIVE
 }
 
@@ -220,8 +234,15 @@ case "$mode" in
 "s3") sync_to_s3 ;;
 esac
 
+status=0
+if [ "$footage_skipped" -eq 1 ]; then
+	echo >&2
+	echo "Footage linked to a disconnected drive is NOT pushed: connect it and run --s3 again." >&2
+	status=1
+fi
 if [ "$library_syncable" -eq 0 ]; then
 	echo >&2
-	echo "Footage is backed up. The project library is NOT: quit Resolve and run this again." >&2
-	exit 1
+	echo "The project library is NOT backed up: quit Resolve and run this again." >&2
+	status=1
 fi
+[ "$status" -eq 0 ] || exit "$status"
