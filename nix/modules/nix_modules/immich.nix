@@ -51,7 +51,7 @@ in
       host = "127.0.0.1";
       mediaLocation = cfg.mediaLocation;
 
-      # Allow ffmpeg to use the iGPU for hardware-accelerated video transcoding.
+      # Allow ffmpeg to use the Arc A380 for hardware-accelerated video transcoding.
       # No conflict with Jellyfin: Jellyfin uses the media engines (VQE/SFC),
       # Immich uses fixed-function decode only. Both share /dev/dri/renderD128 safely.
       accelerationDevices = [ "/dev/dri/renderD128" ];
