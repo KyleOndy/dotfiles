@@ -108,6 +108,17 @@ in
               maxage: 7d
               minclips: 30
         rtsp:
+          # ffmpeg 9 verifies the RTSPS peer, and the UDM serves a
+          # self-signed cert for unifi.local, so it is pinned along with the
+          # name it carries in place of the IP the URLs dial. When UniFi
+          # regenerates it, streams fail with "Peer certificate failed
+          # verification" in logs/audio.log; re-pin with
+          # `openssl s_client -connect 10.24.89.1:7441 </dev/null | openssl x509`.
+          ffmpegParameters:
+            - "-ca_file"
+            - "${./udm-cert.pem}"
+            - "-verifyhost"
+            - "unifi.local"
           streams:
             - name: Porch
               url: ${config.sops.placeholder.birdnet_rtsp_url_porch}
