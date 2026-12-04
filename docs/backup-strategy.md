@@ -275,7 +275,7 @@ and it is the thing to check first when changing anything here.
 tiger does not get restructured. You do not rebuild the only writable copy
 of the data.
 
-Sanoid runs at `tiger/configuration.nix:98`, covering `storage/backups`
+Sanoid (`services.sanoid` in `tiger/configuration.nix`) covers `storage/backups`
 (hourly 4, daily 31, monthly 3, yearly 1), `storage/photos` (daily 8,
 monthly 3, yearly 1) and `storage/projects` (hourly 24, daily 30, monthly
 2, no yearly). `autoScrub` is on, and `autoSnapshot` stays at its default,
@@ -322,8 +322,8 @@ per dataset. `systemd-tmpfiles --create --prefix=<mountpoint>` settles it
 without a reboot.
 
 What is recorded is partial: the `zfs create` for `storage/projects` and
-`storage/immich` at `tiger/configuration.nix:269` and `:277`, and the
-`acltype=posixacl` that `storage/photos` needs at `:424`. The
+`storage/immich`, and the `acltype=posixacl` that `storage/photos` needs,
+as comments beside their `fileSystems` entries in `tiger/configuration.nix`. The
 `zpool create` that made `storage` itself is written down nowhere.
 Rebuilding tiger means reconstructing it from `zpool history` on a pool
 that, in the scenario where you need this, no longer exists. Worth fixing
@@ -340,9 +340,9 @@ zfs allow -u svc.syncoid send,hold,release storage/backups
 zfs allow -u svc.syncoid send,hold,release storage/projects
 ```
 
-That runs as a systemd unit at `tiger/configuration.nix:207` rather than by
-hand, because `zfs allow` lives in dataset properties and a recreated
-dataset would silently drop it. It is idempotent, so it reapplies on every
+That runs as the `zfs-delegate-syncoid` unit in `tiger/configuration.nix`
+rather than by hand, because `zfs allow` lives in dataset properties and a
+recreated dataset would silently drop it. It is idempotent, so it reapplies on every
 activation.
 
 The `unallow` comes first because an older grant on the pool carried
@@ -380,7 +380,7 @@ Recorded rather than solved.
 
 Provisioning is not in Nix. The full sequence, from the nixos-anywhere
 kexec through partitioning to `zpool create`, is recorded in the comment at
-the foot of `pika/configuration.nix:406`.
+the foot of `pika/configuration.nix`.
 
 ### Isolation comes from the router
 
@@ -394,10 +394,10 @@ metrics and logs to tiger, `histdb-backup` rsyncs shell history into one
 write-only directory on tiger, and the S3 sync goes straight out.
 
 pika also takes nothing from tiger as a binary substituter.
-`deployment_target.nix:102` hands every NixOS node
+`deployment_target.nix` hands every NixOS node
 `trusted-substituters = [ "ssh://svc.deploy@tiger.dmz.1ella.com" ]`, and
-`pika/configuration.nix:141` forces that list empty. pika is the host that
-insures against tiger, so it accepts no store paths from it. That covers its
+pika's `trusted-substituters = lib.mkForce [ ]` empties that list. pika is
+the host that insures against tiger, so it accepts no store paths from it. That covers its
 own system too: trex hands x86_64-linux builds to tiger, so pika's deploy-rs
 node sets `remoteBuild = true` and pika builds its closure itself.
 
@@ -698,7 +698,7 @@ broke. Stale on pika alone is replication. Stale on both is sanoid on
 tiger.
 
 Metrics come from `zfs-snapshot-exporter` in
-`deployment_target.nix:285`, through the node_exporter textfile collector,
+`deployment_target.nix`, through the node_exporter textfile collector,
 except `BackupDatasetShrank`, which reads `zfs_dataset_used_bytes` from
 zfs_exporter and so keys on `name` rather than `dataset`.
 
@@ -814,7 +814,7 @@ zfs send "$SNAP" | ssh -p 2332 -i /run/secrets/pika_syncoid_ssh_key \
 ```
 
 Verify it on tiger, then swap the names with `zfs rename`. tiger mounts
-these by dataset name (`tiger/configuration.nix:227-283`), so the restored
+these by dataset name (the `fileSystems` entries in `tiger/configuration.nix`), so the restored
 one needs `mountpoint=legacy` before it takes the old name. Finish with
 `systemctl start zfs-delegate-syncoid`: it revokes the grant above and
 gives the new dataset its send rights.
@@ -833,10 +833,11 @@ recorded anywhere; see tier 1 above for what that costs you here.
 
 The host key comes first because two things are keyed to the old one. sops
 on tiger decrypts with the age key derived from it, the `&tiger` recipient
-at `.sops.yaml:9`, so a new key decrypts no secret. pika pins it at
-`pika/configuration.nix:287-292`, so pika will not connect to a new one.
-The root disk is out of scope, so the old key is gone with it. Do what
-pika's install did (`.sops.yaml:13-20`): generate the host key on trex,
+as `&tiger` in `.sops.yaml`, so a new key decrypts no secret. pika pins it in
+`programs.ssh.knownHosts` in `pika/configuration.nix`, so pika will not
+connect to a new one. The root disk is out of scope, so the old key is gone
+with it. Do what pika's install did (the `&pika` entry in `.sops.yaml`):
+generate the host key on trex,
 enroll its age key and re-key the secrets, update pika's pin and deploy
 pika, then install tiger with the key through nixos-anywhere
 `--extra-files`.
@@ -941,8 +942,8 @@ lapsed card takes them. A periodic Google Takeout export landing in
 `_provisional` would inherit every tier of this design for free. Out of
 scope, recorded so it is a known gap rather than an assumption.
 
-**`cp -rn` never prunes.** `arr.nix:126` copies each \*arr's own `Backups/`
-directory with `cp -rn` and nothing ever removes anything.
+**`cp -rn` never prunes.** `arr.nix`'s backup units copy each \*arr's own
+`Backups/` directory with `cp -rn` and nothing ever removes anything.
 `/mnt/backups/apps/nzbhydra2` has reached 21G. It inflates the pool, pika,
 and the S3 bill.
 
