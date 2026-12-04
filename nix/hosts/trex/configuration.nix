@@ -89,12 +89,12 @@ in
           "nixos-test"
         ];
       }
-      # tiger is the only x86_64-linux builder. It does not take
-      # aarch64-linux, which it emulates at 12.3x the cost: Nix has no
-      # fallback-only machine, and speedFactor only divides each machine's
-      # current load, so an idle tiger outranks the VM as soon as the VM has
-      # one job. Without it, aarch64 jobs wait for a VM slot, and fail while
-      # the VM is down.
+      # tiger is the only x86_64-linux builder, and builds nothing else.
+      # Emulating aarch64-linux costs it 12.3x, Nix has no fallback-only
+      # machine, and speedFactor only divides each machine's current load,
+      # so an emulating tiger would outrank the VM as soon as the VM had one
+      # job. aarch64 jobs wait for a VM slot instead, and fail while the VM
+      # is down.
       {
         hostName = "tiger.dmz.1ella.com";
         sshUser = "svc.nixbuild";
