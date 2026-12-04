@@ -221,10 +221,6 @@ in
         isFile = true;
       }
     ];
-    kubernetes.enable = true; # kubectl, kubectx, k9s, helm, kustomize, kind
-    nixTools.enable = true; # nixfmt, nixpkgs-review, nix-index
-    sysadmin.enable = true; # htop, lsof, nmap, mosh, dnsutils
-
     # Ride mode for alamode, enabled by default on every darwin host. Only the
     # working directory is host-specific: the default ~/work/rides is a
     # work-mac shape, and trex has no ~/work.
@@ -234,7 +230,7 @@ in
     domestique.inputDevice = "Shure MVX2U GEN 2";
 
     # Colima background service. Defaults (4 CPU / 8GB / 100GB) are
-    # conservative starting points - tune once trex's actual RAM is known.
+    # conservative starting points.
     docker.service.enable = true;
 
     # Sessions run on mcloud. The catalog and the seats are sops secrets

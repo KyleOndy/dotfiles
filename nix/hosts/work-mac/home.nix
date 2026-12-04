@@ -144,9 +144,6 @@
         isFile = true;
       }
     ];
-    kubernetes.enable = true; # kubectl, kubectx, k9s, helm, kustomize, kind
-    nixTools.enable = true; # nixfmt, nixpkgs-review, nix-index
-    sysadmin.enable = true; # htop, lsof, nmap, mosh, dnsutils
     go.installGo = false; # Use Homebrew Go for CGO compatibility on macOS
 
     # Enable Colima background service
