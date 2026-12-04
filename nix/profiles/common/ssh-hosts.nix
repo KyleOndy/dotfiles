@@ -22,6 +22,12 @@
         # connect with "Undefined error: 0". Covers nix copy and deploy-rs,
         # which spawn ssh with no timeout of their own.
         ConnectTimeout = 10;
+        # macOS's /etc/ssh/crypto/apple.conf puts ecdh-sha2-nistp256 ahead of
+        # the post-quantum mlkem768x25519-sha256 for every ssh that reads
+        # /etc/ssh/ssh_config, nixpkgs' included. ssh keeps the first
+        # KexAlgorithms it reads and reads this file first; "-" drops P-256
+        # and leaves the rest of OpenSSH's default order.
+        KexAlgorithms = "-ecdh-sha2-nistp256";
       };
       "*.amazonaws.com" = {
         UserKnownHostsFile = "/dev/null";
