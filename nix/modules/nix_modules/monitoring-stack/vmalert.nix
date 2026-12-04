@@ -380,9 +380,11 @@ in
 
             # The ImportBlocked rules read the janitor's last sweep, so a
             # janitor that stopped sweeping leaves them frozen. It runs every
-            # 6h; 13h is two missed sweeps.
+            # 6h; 13h is two missed sweeps. absent() also matches through
+            # a tiger boot, until node-exporter's first scrape.
             - alert: ArrQueueJanitorStale
               expr: absent(arr_queue_janitor_last_run_timestamp_seconds) or (time() - arr_queue_janitor_last_run_timestamp_seconds > 13 * 3600)
+              for: 30m
               labels:
                 severity: warning
               annotations:
