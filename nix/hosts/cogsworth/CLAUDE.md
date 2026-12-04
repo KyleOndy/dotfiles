@@ -101,6 +101,8 @@ zstd zram swap at 25% of RAM, and raises the vm.dirty ratios so writes batch.
 It has no other options; the sizes live in
 `nix/modules/nix_modules/sd-card-optimization.nix`. `noatime` on `/` and
 `/boot/firmware` comes from `configuration.nix`, not from the module.
+`/tmp` itself is mounted by the `boot.tmp` unit in `configuration.nix`, which
+outranks the module's fstab entry; both say 512M.
 
 `/var/lib/cogsworth/db` is separately a 128M tmpfs. `cogsworth-db-restore`
 copies `cogsworth.db` up from `/var/lib/cogsworth/persistent` at boot, before

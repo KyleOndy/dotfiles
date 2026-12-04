@@ -289,10 +289,13 @@ in
     "nofail"
   ];
 
-  # Mount /tmp as tmpfs - reduces SD card wear and matches current system state
+  # sd-card-optimization.nix's fileSystems."/tmp" says the same, but this
+  # unit outranks its fstab entry. Dropping either from a running system needs
+  # a boot activation and a reboot: a live switch stops tmp.mount, which
+  # dbus-broker requires, and switch-to-configuration aborts without its bus.
   boot.tmp = {
-    cleanOnBoot = true;
     useTmpfs = true;
+    tmpfsSize = "512M";
   };
 
   # sops-nix decrypts every other secret with the ssh host key, so the card
