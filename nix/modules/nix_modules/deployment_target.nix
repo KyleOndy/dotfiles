@@ -39,7 +39,6 @@ in
     # syslog/journald (alloy picks them up and forwards to Loki).
     services.smartd = {
       enable = lib.mkDefault true; # hosts with no SMART drives (e.g. SD-card Pi) should set this false
-      autodetect = true;
       defaults.monitored = "-a -o on -s (S/../.././02|L/../../6/03)";
     };
 
@@ -88,8 +87,6 @@ in
           ];
         };
       };
-      # TODO: do I still need RuntimeDirectorySize?
-      logind.settings.Login.RuntimeDirectorySize = "8G";
     };
 
     nixpkgs.config.allowUnfree = true;

@@ -197,8 +197,6 @@ in
       "zfs"
     ];
     zfs.forceImportRoot = false;
-    # Disable legacy containers (conflicts with stateVersion < 22.05)
-    enableContainers = false;
   };
 
   networking = {
@@ -1865,7 +1863,6 @@ in
 
         jellyfinExporter = {
           enable = true;
-          jellyfinUrl = "http://127.0.0.1:8096";
           apiKeyFile = config.sops.secrets.jellyfin_api_key_exporter.path;
           # It puts last_seen and total_play_time in labels, so every scrape
           # makes new series, and it reads Playback Reporting's database every
