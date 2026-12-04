@@ -21,7 +21,6 @@ with lib;
         enable = true;
         clojure.enable = lib.mkDefault true;
         python.enable = lib.mkDefault true;
-        terraform.enable = lib.mkDefault false;
         git.enable = lib.mkDefault true;
         go.enable = lib.mkDefault true;
         rust.enable = lib.mkDefault true;
@@ -47,8 +46,6 @@ with lib;
         starship.enable = true;
       };
       terminal = {
-        # notmuch/neomutt/mbsync only run on trex; enabled there explicitly.
-        email.enable = lib.mkDefault false;
         tmux.enable = true;
         gpg.enable = true;
         pass.enable = true;

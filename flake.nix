@@ -266,7 +266,6 @@
           builder,
           extraModules ? [ ],
           homeModule,
-          homeConfig ? { },
         }:
         builder {
           specialArgs = {
@@ -300,10 +299,7 @@
                     inherit inputs;
                   };
                   sharedModules = hmCoreModules ++ [ nixCatsHomeModule ];
-                  users.kyle = {
-                    imports = [ homeModule ];
-                  }
-                  // homeConfig;
+                  users.kyle.imports = [ homeModule ];
                 };
               }
             ];
@@ -558,9 +554,6 @@
               pkgs.nodejs_22
               clojure-mcp-light
             ];
-
-            # Skip nix flake check in smart-test hook to speed up claude-code
-            CLAUDE_SKIP_NIX_TESTS = "true";
           };
 
           # Dev shell for nix/pkgs/winnow: `nix develop .#winnow` then `pytest`,
@@ -773,7 +766,6 @@
             { nixpkgs.overlays = [ inputs.cogsworth.overlays.default ]; }
           ];
           homeModule = ./nix/profiles/kiosk.nix;
-          homeConfig.hmFoundry.dev.terraform.enable = inputs.nixpkgs.lib.mkForce false;
         };
       };
       darwinConfigurations.work-mac = mkDarwinSystem {
