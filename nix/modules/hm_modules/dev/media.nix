@@ -19,6 +19,7 @@ in
       ffmpeg
       exiftool
       diff-pdf
+      # master's yt-dlp tracks YouTube changes sooner than stable's backports.
       master.yt-dlp
 
       # Postcard style fonts for video
