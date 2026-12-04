@@ -1846,13 +1846,6 @@ in
         # Server-side components (central monitoring server)
         victoriametrics.enable = true;
         loki.enable = true;
-        # Loki refuses loopback for the ring instance address, so "lo" alone
-        # isn't usable -- it needs tiger's real NIC or it dies with
-        # "no useable address found for interfaces".
-        loki.instanceInterfaceNames = [
-          "enp10s0"
-          "lo"
-        ];
         grafana.enable = true;
         alertmanager.enable = true;
         vmalert.enable = true;

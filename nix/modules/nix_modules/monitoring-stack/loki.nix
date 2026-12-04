@@ -196,23 +196,11 @@ in
       default = "http://127.0.0.1:8428/api/v1/write";
       description = "Where the ruler ships recording rule samples";
     };
-
-    instanceInterfaceNames = mkOption {
-      type = types.listOf types.str;
-      default = [
-        "eno1"
-        "lo"
-      ];
-      description = "Network interfaces for Loki ring discovery";
-    };
   };
 
   config = mkIf (parentCfg.enable && cfg.enable) {
     services.loki = {
       enable = true;
-      extraFlags = map (
-        iface: "-common.storage.ring.instance-interface-names=${iface}"
-      ) cfg.instanceInterfaceNames;
       configuration = {
         # Run in single-process mode (all-in-one)
         target = "all";
@@ -220,15 +208,17 @@ in
         server.http_listen_port = cfg.port;
         server.http_listen_address = cfg.listenAddress;
         server.log_level = "warn";
+        # Loki's components call each other over gRPC, and with auth off any
+        # caller there is the tenant. Caddy's basic auth fronts only HTTP.
+        server.grpc_listen_address = "127.0.0.1";
 
         auth_enabled = false;
 
-        memberlist = {
-          bind_addr = [ "127.0.0.1" ];
-        };
-
         common = {
-          instance_interface_names = cfg.instanceInterfaceNames;
+          # The address every ring advertises, and so the one Loki dials to
+          # reach its own scheduler and frontend. Left unset, it is looked up
+          # on the host's interfaces, where loopback never qualifies.
+          instance_addr = "127.0.0.1";
           ring = {
             kvstore = {
               store = "inmemory";
@@ -239,7 +229,6 @@ in
 
         ingester = {
           lifecycler = {
-            address = "127.0.0.1";
             ring = {
               kvstore = {
                 store = "inmemory";
