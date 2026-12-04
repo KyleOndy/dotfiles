@@ -126,11 +126,10 @@ let
 
   rideFlags = alamodeFlags + " --allow-read ${lib.escapeShellArg stateDir}";
 
-  # Kokoro and misaki are not packaged for darwin in nixpkgs:
-  # python3Packages.kokoro depends on dlinfo, which carries
-  # `broken = stdenv.hostPlatform.isDarwin`. So the wheels live in a venv built
-  # on first run, keyed on the requirements store path so a change to the list
-  # rebuilds it. Needs network once.
+  # mlx-audio, which synthesizes Kokoro here, parakeet-mlx, phonemizer-fork
+  # and espeakng-loader are not in nixpkgs. So the wheels live in a venv
+  # built on first run, keyed on the requirements store path so a change to
+  # the list rebuilds it. Needs network once.
   #
   # Under $STATE, not ~/.pi: a ride's session can write ~/.pi/domestique, and a
   # .pth file dropped into site-packages would run unsandboxed on the next
