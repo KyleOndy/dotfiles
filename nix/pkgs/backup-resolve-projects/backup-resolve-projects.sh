@@ -21,10 +21,19 @@
 # reason this is one command instead of two invocations someone has to
 # remember to pair.
 #
-# Deletes propagate in both modes. Clean up a finished project locally and
-# the next run removes it from tiger and writes a delete marker in S3. On
-# tiger it ages out on the snapshot retention in tiger/configuration.nix; in
-# S3 on the noncurrent window in tf/video-scratch.tf.
+# Deletes inside a project propagate in both modes: the next run removes the
+# file from tiger and writes a delete marker in S3. A whole project cleaned up
+# locally leaves tiger on the next run too, but --s3 syncs only the projects
+# still on disk, so its two prefixes stay in the bucket until purged by hand,
+# with the bucket from `terraform -chdir=tf output -raw
+# video_scratch_bucket_name`:
+#
+#   AWS_PROFILE=ondy-org aws s3 rm --recursive s3://<bucket>/project/<name>/
+#   AWS_PROFILE=ondy-org aws s3 rm --recursive s3://<bucket>/footage/<name>/
+#
+# On tiger a deleted file ages out on the snapshot retention in
+# tiger/configuration.nix; in S3 on the noncurrent window in
+# tf/video-scratch.tf.
 
 readonly RESOLVE_DIR="$HOME/resolve"
 readonly LIBRARY_DIR="$HOME/Library/Application Support/Blackmagic Design/DaVinci Resolve/Resolve Project Library"
