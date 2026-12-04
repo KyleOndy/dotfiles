@@ -1,6 +1,7 @@
 # Personal home-manager configuration for trex.
-# The desktop profile is imported via mkDarwinSystem; this file provides
-# macOS-specific overrides, mirroring nix/hosts/work-mac/home.nix.
+# The desktop profile is imported via mkDarwinSystem; what both macs share
+# lives in nix/profiles/common/desktop.nix, and this file holds what is trex's
+# alone.
 {
   lib,
   pkgs,
@@ -177,38 +178,10 @@ in
 {
   imports = [ ];
 
-  # Kensington trackball remapping, the darwin-side mechanism.
-  #
-  # The module remaps trackball buttons only. OS-wide keys stay mac-native
-  # apart from caps lock below, which also keeps physical Ctrl free for
-  # winnow's Ctrl+h/j/k/l/0/r bindings (see AA_MacDontSwapCtrlAndMeta in
-  # winnow's app.py) without needing a per-app Karabiner exclusion.
-  hmFoundry.desktop.input.karabiner.enable = true;
-
   # notmuch, neomutt and mbsync. tiger's mail-backup is the only other copy.
   hmFoundry.terminal.email.enable = true;
 
-  # Caps lock is push to talk for a domestique ride: held, it creates
-  # ~/.local/state/domestique/listening and domestique-listen opens the microphone.
-  # The rule carries no application condition, so caps lock stops toggling
-  # case everywhere and not only during a ride. That is the trade the module
-  # documents, and the key has to be one pi's TUI never reads.
-  #
-  # It stays bound alongside the pad because the pad is a thing that can be
-  # left in a bag, and a ride without one still needs a way to talk.
-  hmFoundry.desktop.input.karabiner.pushToTalk.enable = true;
-  hmFoundry.desktop.input.karabiner.pushToTalk.pad.enable = true;
-
-  # Add Homebrew to PATH for all managed shells (including Claude Code).
-  # Also add uv's tool install dir (~/.local/bin) since `uv tool update-shell`
-  # can't write the home-manager managed .zshenv symlink.
-  home.sessionPath = [
-    "/opt/homebrew/bin"
-    "$HOME/.local/bin"
-  ];
-
   hmFoundry.dev = {
-    claude-code.enable = true;
     agent-context.skills = [
       {
         name = "monitoring";
@@ -225,13 +198,6 @@ in
     # working directory is host-specific: the default ~/work/rides is a
     # work-mac shape, and trex has no ~/work.
     domestique.rideDir = "${config.home.homeDirectory}/alamode-ride";
-    # The trainer desk's shotgun, so the AirPods stay on A2DP. See
-    # docs/domestique-microphone.md.
-    domestique.inputDevice = "Shure MVX2U GEN 2";
-
-    # Colima background service. Defaults (4 CPU / 8GB / 100GB) are
-    # conservative starting points.
-    docker.service.enable = true;
 
     # Sessions run on mcloud. The catalog and the seats are sops secrets
     # (nix/secrets/trex.yaml) because the model ids in them are private, so

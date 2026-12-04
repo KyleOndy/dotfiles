@@ -11,11 +11,6 @@
 {
   imports = [ ];
 
-  # Enable Karabiner for trackball button remapping
-  hmFoundry.desktop.input.karabiner.enable = true;
-  hmFoundry.desktop.input.karabiner.pushToTalk.enable = true;
-  hmFoundry.desktop.input.karabiner.pushToTalk.pad.enable = true;
-
   # Enable work context for shell completions (Linear tickets, etc.)
   home.sessionVariables = {
     DOTS_CONTEXT = "work";
@@ -71,21 +66,9 @@
     mkdir -p $HOME/src/modularml
   '';
 
-  # Add Homebrew to PATH for all managed shells (including Claude Code).
-  # Also add uv's tool install dir (~/.local/bin) since `uv tool update-shell`
-  # can't write the home-manager managed .zshenv symlink.
-  home.sessionPath = [
-    "/opt/homebrew/bin"
-    "$HOME/.local/bin"
-  ];
-
   # Enable development modules
   hmFoundry.dev = {
     java.enable = true;
-
-    # The trainer desk's shotgun, so the AirPods stay on A2DP. See
-    # docs/domestique-microphone.md.
-    domestique.inputDevice = "Shure MVX2U GEN 2";
 
     # work-config owns this host's models and provider keys; the Kagi token is
     # not one of them, so it is resolved here from the same Keychain the
@@ -123,7 +106,6 @@
       forge.enable = true;
     };
 
-    claude-code.enable = true;
     codex.enable = true;
     agent-context.skills = [
       {
@@ -146,9 +128,7 @@
     ];
     go.installGo = false; # Use Homebrew Go for CGO compatibility on macOS
 
-    # Enable Colima background service
     docker.service = {
-      enable = true;
       cpu = 12;
       memory = 40;
       disk = 100;

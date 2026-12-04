@@ -106,8 +106,9 @@ The denoiser took about 15 dB off the fan (noise RMS -41.8 to -57 dBFS) and
 left speech level and WER alone. It stays on, since it runs on the interface
 for free.
 
-[trex's home.nix](../nix/hosts/trex/home.nix) pins `inputDevice` to the MVX2U,
-so the AirPods stay on A2DP with noise cancelling.
+[nix/profiles/common/desktop.nix](../nix/profiles/common/desktop.nix) pins
+`inputDevice` to the MVX2U on both macs, so the AirPods stay on A2DP with noise
+cancelling.
 
 ## Tune
 

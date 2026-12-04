@@ -70,7 +70,8 @@ defaults read cc.ffitch.shottr
 ### Karabiner-Elements (Kensington Expert Trackball)
 
 The button remapping rules are generated declaratively by home-manager
-(`hmFoundry.desktop.input.karabiner.enable = true` in `home.nix`; the trackball
+(`hmFoundry.desktop.input.karabiner.enable = true` in
+`nix/profiles/common/desktop.nix`; the trackball
 rule is unconditional once the module is on),
 but Karabiner-Elements itself needs one-time OS approval after install:
 
