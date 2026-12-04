@@ -358,8 +358,12 @@ in
 
   # launchd equivalent of the NixOS systemd.user.timers.mbsync + notmuch-new
   # (there's no systemd on darwin for home-manager's systemd.user.* to run).
+  # The user domain runs it with no one logged in, which holds because
+  # nothing it reads comes from a login session: the passwords are sops
+  # secrets root decrypts at boot, and isyncrc names the CA bundle in /etc.
   home-manager.users.kyle.launchd.agents.mbsync = {
     enable = true;
+    domain = "user";
     config = {
       Label = "org.ondy.mbsync";
       ProgramArguments = [
@@ -469,8 +473,11 @@ in
     publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFjqSTUpNBfT0hwBYbPUjxgNhmYLDlEmv+juyxAzFiqt";
   };
 
+  # With its own key file and no use for the session ssh-agent, it runs in the
+  # user domain, logged in or not.
   home-manager.users.kyle.launchd.agents.backup-git-repos = {
     enable = true;
+    domain = "user";
     config = {
       Label = "org.ondy.backup-git-repos";
       ProgramArguments = [
