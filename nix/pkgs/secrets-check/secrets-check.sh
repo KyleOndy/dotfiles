@@ -154,8 +154,9 @@ if [ "${1:-}" = status ]; then
 elif [ -n "${PRE_COMMIT_FROM_REF:-}" ] && [ -n "${PRE_COMMIT_TO_REF:-}" ]; then
 	check_range "$PRE_COMMIT_FROM_REF..$PRE_COMMIT_TO_REF"
 elif [ -n "${PRE_COMMIT_REMOTE_NAME:-}" ]; then
-	# A push that includes the root commit, for which pre-commit sets no range.
-	check_range HEAD
+	# A push that includes the root commit, for which pre-commit sets no range,
+	# only the ref being pushed, which need not be the one checked out.
+	check_range "${PRE_COMMIT_LOCAL_BRANCH:-HEAD}"
 else
 	check_index
 fi
