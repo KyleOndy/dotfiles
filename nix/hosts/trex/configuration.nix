@@ -184,6 +184,7 @@ in
     (leak-guard.override { keyCommand = mcloudKeyCommand; }) # refuses commits and pushes naming a private model id
     (mcloud-pins.override { keyCommand = mcloudKeyCommand; }) # checks every pinned mcloud id answers, see nix/pkgs/mcloud-pins
     mpv
+    openscad-unstable # the openscad attribute is the 2021.01 release; on darwin the binary is openscad-unstable
     shurectl # sets the trainer mic's MVX2U from a preset, see docs/domestique-microphone.md
   ];
 
