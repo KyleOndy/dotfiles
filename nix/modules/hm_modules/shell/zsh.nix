@@ -244,7 +244,7 @@ in
 
             fzf_pick_git_branch() {
               is_in_git_repo || return
-              ${pkgs.git}/bin/git branch -a --color=always | ${pkgs.gnugrep}/bin/grep -v '/HEAD\s' | ${pkgs.coreutils}/bin/sort |
+              ${pkgs.git}/bin/git branch -a --color=always | ${pkgs.gnugrep}/bin/grep -v ' -> ' | ${pkgs.coreutils}/bin/sort |
               _fzf  --tac --preview-window right:70% \
                 --preview '${pkgs.git}/bin/git log --oneline --graph --date=short --color=always --pretty="format:%C(auto)%cd %h%d %s" $(${pkgs.gnused}/bin/sed s/^..// <<< {} | ${pkgs.coreutils}/bin/cut -d" " -f1) | ${pkgs.coreutils}/bin/head -'$LINES |
               ${pkgs.gnused}/bin/sed 's/^..//' | ${pkgs.coreutils}/bin/cut -d' ' -f1 |
