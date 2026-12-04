@@ -17,7 +17,6 @@ in
     programs = {
       zsh = {
         enable = true;
-        enableCompletion = true;
         autosuggestion = {
           enable = true;
           highlight = "fg=6";
@@ -25,14 +24,11 @@ in
         autocd = false; # I can't stand when ZSH Decided to change my directory
         history = {
           extended = true; # save timestamps
-          ignoreDups = true;
           # A search-mail argument is the query text itself. zsh-histdb
           # honours HISTORY_IGNORE too (sqlite-history.zsh:145), so one
           # pattern covers both stores.
           ignorePatterns = [ "search-mail *" ];
-          save = 1000000; # lots of history. Internal history list
-          size = 1000000; # lots of history. Save to file.
-          share = true; # let multiple ZSH session write to the history file
+          size = 1000000; # lots of history, in memory and in the file
         };
         sessionVariables = {
           ZVM_VI_EDITOR = "$EDITOR";
@@ -656,7 +652,6 @@ in
       };
       fzf = {
         enable = true;
-        enableZshIntegration = true;
         defaultOptions = [
           "--no-height --no-reverse"
         ];

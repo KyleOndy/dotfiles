@@ -58,14 +58,7 @@ in
         kaocha # Full featured next gen Clojure test runner
       ];
 
-    programs = {
-      java = {
-        enable = true;
-      };
-
-      # Enable bash completion for clojure CLI
-      bash.enableCompletion = true;
-    };
+    programs.java.enable = true;
 
     # Global deps.edn. It is a literal file rather than something generated
     # from nix: it is Clojure data, read only by Clojure, and rendering it

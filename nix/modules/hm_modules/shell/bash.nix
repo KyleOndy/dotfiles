@@ -32,10 +32,7 @@ in
   };
 
   config = mkIf cfg.enable {
-    home.packages = with pkgs; [
-      bashInteractive
-      bash-language-server
-    ];
+    home.packages = [ pkgs.bash-language-server ];
     # BASH_ENV is read by non-interactive bash only, so it is what gives
     # scripts the PS4 above (.bashrc handles the interactive case). It lives
     # here rather than in the zsh config because nothing about it is
@@ -47,7 +44,6 @@ in
 
     programs.bash = {
       enable = true;
-      initExtra = "";
       bashrcExtra = ''
         . ${bashPs4}
       '';

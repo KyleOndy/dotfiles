@@ -105,14 +105,12 @@ in
       # the outer terminal as reverse video. screen-256color also carries no
       # italics capability of its own for programs that read terminfo.
       terminal = "tmux-256color";
-      sensibleOnTop = false; # do not inject other configuration
-      baseIndex = 1; # start window numbering at 1
+      baseIndex = 1; # start window and pane numbering at 1
+      mouse = true;
+      focusEvents = true;
       # lines per pane; agent transcripts run ~600 bytes a line, ~30 MB full
       historyLimit = 50000;
       extraConfig = ''
-        # start pane numbering at 1 (matches window base index)
-        set -g pane-base-index 1
-
         # keep window numbers sequential when closing windows
         set -g renumber-windows on
 
@@ -129,20 +127,9 @@ in
         set -g extended-keys on
         set -g extended-keys-format csi-u
 
-        # Advertise truecolor so 24-bit color (e.g. the Claude Code statusline)
-        # passes through tmux unmodified and renders identically on every
-        # machine, rather than being downsampled to each terminal's 256-color
-        # approximation.
-        set -as terminal-features 'foot*:RGB'
-
         # reload tmux.conf using PREFIX r
         # todo: get this path from some source of truth
         bind r source-file ~/.config/tmux/tmux.conf \; display "Reloaded!"
-
-        # Enable mouse mode (tmux 2.1 and above)
-        set -g mouse on
-
-        set-option -g focus-events on
 
         # ----------------------
         # Status Bar
@@ -216,7 +203,6 @@ in
         bind c new-window -c "#{pane_current_path}"
 
         run ${pkgs.tmuxPlugins.gruvbox.rtp}
-        set -g @tmux-gruvbox 'dark256'
         # A message draws over the status line and clears what is behind it
         # only with fill, which tmux's defaults carry and gruvbox's do not.
         set -ga message-style fill=colour239

@@ -22,7 +22,6 @@ in
   config = mkIf cfg.enable {
     programs.go = mkIf cfg.installGo {
       enable = true;
-      package = pkgs.go;
     };
 
     home.packages = with pkgs; [
