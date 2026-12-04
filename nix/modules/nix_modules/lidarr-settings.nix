@@ -161,10 +161,11 @@ in
         readonly SETTINGS="${settings}"
         key=$(cat "$CREDENTIALS_DIRECTORY/lidarr")
 
+        # The key goes in on stdin, so it never lands in curl's argv.
         api() {
           local method="$1" path="$2"
           shift 2
-          curl -sf --max-time 120 -X "$method" -H "X-Api-Key: $key" \
+          printf 'X-Api-Key: %s\n' "$key" | curl -sf --max-time 120 -X "$method" -H @- \
             -H 'Content-Type: application/json' "$URL/$path" "$@"
         }
 
