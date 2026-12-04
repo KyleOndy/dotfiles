@@ -53,6 +53,9 @@
     };
   };
 
+  # home-manager's ~/.zshrc runs compinit itself; macOS gives root /bin/sh.
+  programs.zsh.enableGlobalCompInit = false;
+
   # Enable TouchID for sudo (nice quality of life improvement)
   security.pam.services.sudo_local.touchIdAuth = lib.mkDefault true;
   security.pam.services.sudo_local.reattach = lib.mkDefault true;

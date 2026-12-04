@@ -25,8 +25,15 @@ in
   };
 
   config = mkIf cfg.enable {
-    programs = {
-      zsh.enable = true;
+    programs.zsh = {
+      enable = true;
+      # home-manager's ~/.zshrc runs compinit itself; a profile that leaves
+      # zsh unmanaged (cogsworth's kiosk) still needs this one.
+      enableGlobalCompInit =
+        let
+          hmZsh = config.home-manager.users.kyle.programs.zsh;
+        in
+        !(hmZsh.enable && hmZsh.enableCompletion);
     };
     # neededForUsers: /etc/passwd is built before ordinary sops secrets are
     # decrypted, so this one is routed to /run/secrets-for-users earlier in
