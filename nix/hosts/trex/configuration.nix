@@ -204,18 +204,6 @@ in
     ];
   };
 
-  # Disable macOS screenshot shortcuts so Shottr (fired by the trackball's
-  # remapped buttons, see hmFoundry.desktop.input.karabiner in home.nix) can
-  # intercept them.
-  system.defaults.CustomUserPreferences."com.apple.symbolichotkeys".AppleSymbolicHotKeys = {
-    "28".enabled = false; # Cmd+Shift+3 (full screen to file)
-    "29".enabled = false; # Ctrl+Cmd+Shift+3 (full screen to clipboard)
-    "30".enabled = false; # Cmd+Shift+4 (selection to file)
-    "31".enabled = false; # Ctrl+Cmd+Shift+4 (selection to clipboard)
-    "184".enabled = false; # Cmd+Shift+5 (screenshot options panel)
-    "164".enabled = false; # Ctrl+Cmd+Space (Emoji & Symbols / Character Viewer)
-  };
-
   # Exempts these from Local Network privacy, which fails Alacritty's children
   # with "No route to host": its grant is keyed to the executable's UUID, so a
   # rebuild loses it. Takes a restart. WireGuard is left out because the check

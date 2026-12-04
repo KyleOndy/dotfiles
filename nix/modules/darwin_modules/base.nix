@@ -155,6 +155,16 @@
         # Disable input source switching so tmux prefix (Ctrl+Space) works
         "60".enabled = false; # Select previous input source (Ctrl+Space)
         "61".enabled = false; # Select next source in input menu (Ctrl+Option+Space)
+
+        # Disable the screenshot shortcuts so Shottr can intercept them. On
+        # trex the trackball's remapped buttons fire them, see
+        # hmFoundry.desktop.input.karabiner in its home.nix.
+        "28".enabled = false; # Cmd+Shift+3 (full screen to file)
+        "29".enabled = false; # Ctrl+Cmd+Shift+3 (full screen to clipboard)
+        "30".enabled = false; # Cmd+Shift+4 (selection to file)
+        "31".enabled = false; # Ctrl+Cmd+Shift+4 (selection to clipboard)
+        "184".enabled = false; # Cmd+Shift+5 (screenshot options panel)
+        "164".enabled = false; # Ctrl+Cmd+Space (Emoji & Symbols / Character Viewer)
       };
     };
   };

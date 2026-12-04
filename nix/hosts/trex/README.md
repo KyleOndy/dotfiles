@@ -40,7 +40,8 @@ manual steps.
 - Area screenshot: `Cmd+Shift+4`
 
 > macOS's own screenshot shortcuts are disabled via `com.apple.symbolichotkeys` in
-> `configuration.nix`, so Shottr can claim these key combinations.
+> `nix/modules/darwin_modules/base.nix`, so Shottr can claim these key
+> combinations.
 
 **Capture:**
 
