@@ -33,7 +33,11 @@ in
   };
 
   config = mkIf (parentCfg.enable && cfg.enable) {
-    sops.secrets.monitoring_smtp_password.mode = "0400";
+    sops.secrets.monitoring_smtp_password = {
+      mode = "0400";
+      # The LoadCredential copy below is taken at start.
+      restartUnits = [ "alertmanager.service" ];
+    };
 
     # DynamicUser, so the root-only file reaches it as a credential.
     systemd.services.alertmanager.serviceConfig.LoadCredential =
