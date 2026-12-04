@@ -10,8 +10,9 @@
 #      encrypted, and the font derivation asserts on decrypted content, so
 #      the build fails outright without the key.
 #
-# Either one stops the host evaluating its own configuration, which is
-# precisely what a deploy-rs node with remoteBuild = true has to do. So this
+# Either one breaks pika. nixos-anywhere installs it outside `make`, with no
+# DOTFILES_WORKTREE, and its deploy-rs node sets remoteBuild = true, which
+# copies every source a build reads to pika, fonts included. So this
 # profile enables the hmFoundry.dev sub-flags it wants and never sets
 # hmFoundry.dev.enable itself. Each sub-module gates on its own leaf option,
 # so that works.

@@ -814,6 +814,9 @@
           };
           pika = {
             hostname = "pika";
+            # trex sends x86_64-linux builds to tiger, and pika insures
+            # against tiger, so it builds its own closure.
+            remoteBuild = true;
             profiles.system = {
               sshUser = "svc.deploy";
               user = "root";

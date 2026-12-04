@@ -397,7 +397,9 @@ pika also takes nothing from tiger as a binary substituter.
 `deployment_target.nix:102` hands every NixOS node
 `trusted-substituters = [ "ssh://svc.deploy@tiger.dmz.1ella.com" ]`, and
 `pika/configuration.nix:141` forces that list empty. pika is the host that
-insures against tiger, so it accepts no store paths from it.
+insures against tiger, so it accepts no store paths from it. That covers its
+own system too: trex hands x86_64-linux builds to tiger, so pika's deploy-rs
+node sets `remoteBuild = true` and pika builds its closure itself.
 
 ### Two flags that would undo all of it
 
