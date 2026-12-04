@@ -137,7 +137,6 @@ in
     # Required for ZFS. Not optional, and easy to miss: cogsworth has none
     # because it has no pools.
     hostId = "ae260477";
-    useDHCP = lib.mkDefault true;
 
     # pika opens every connection to tiger itself, so nothing in the DMZ has
     # reason to reach sshd, and a compromised tiger must not. sshd answers
@@ -152,10 +151,7 @@ in
   services.openssh.openFirewall = false;
 
   time.timeZone = "America/New_York";
-  i18n = {
-    defaultLocale = "en_US.UTF-8";
-    extraLocaleSettings.LC_ALL = "en_US.UTF-8";
-  };
+  i18n.extraLocaleSettings.LC_ALL = "en_US.UTF-8";
 
   nix.settings = {
     # deployment_target.nix hands every NixOS node
@@ -171,16 +167,7 @@ in
     substituters = lib.mkForce [ "https://cache.nixos.org" ];
   };
 
-  services.zfs = {
-    autoScrub = {
-      enable = true;
-      interval = "monthly";
-    };
-    # Snapshots arrive from tiger by replication. pika creates none of its
-    # own, which is also why syncoid runs --no-sync-snap and never needs the
-    # `snapshot` verb delegated on tiger.
-    autoSnapshot.enable = false;
-  };
+  services.zfs.autoScrub.enable = true;
 
   # Retention on pika must be >= retention on tiger, always. sanoid here does
   # not snapshot, it only prunes, and if it ever prunes faster than tiger

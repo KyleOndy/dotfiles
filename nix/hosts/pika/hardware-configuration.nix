@@ -59,9 +59,8 @@
 
   swapDevices = [ ];
 
-  # Two onboard NICs, enp2s0 and enp3s0. Only one is cabled; DHCP on both is
-  # harmless and means it does not matter which port gets used.
-  networking.useDHCP = lib.mkDefault true;
+  # Two onboard NICs, enp2s0 and enp3s0. Only one is cabled; networking.useDHCP
+  # defaults to DHCP on both, so it does not matter which port gets used.
 
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
   hardware.cpu.intel.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;

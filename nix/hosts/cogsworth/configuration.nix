@@ -254,7 +254,6 @@ in
   boot.extraModprobeConfig = "options brcmfmac roamoff=1";
 
   time.timeZone = "America/New_York";
-  i18n.defaultLocale = "en_US.UTF-8";
 
   # SD card has no SMART support; smartd exits 17 with no devices found.
   services.smartd.enable = false;
@@ -1245,10 +1244,6 @@ in
   ];
 
   services.openssh = {
-    enable = true;
-    settings = {
-      PermitRootLogin = "no";
-    };
     # Pin the host key (prevent NixOS from regenerating)
     hostKeys = [
       {
