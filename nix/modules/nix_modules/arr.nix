@@ -12,16 +12,7 @@
 with lib;
 let
   arrs = {
-    sonarr = {
-      port = 8989;
-      # sonarr drags in an end-of-life dotnet runtime.
-      extraConfig.nixpkgs.config.allowInsecurePredicate =
-        pkg:
-        builtins.elem (lib.getName pkg) [
-          "aspnetcore-runtime"
-          "dotnet-sdk"
-        ];
-    };
+    sonarr.port = 8989;
 
     radarr.port = 7878;
 
@@ -205,8 +196,6 @@ let
             UMask = mkForce "0002";
           };
         })
-
-        (spec.extraConfig or { })
       ]);
     };
 in
