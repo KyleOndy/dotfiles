@@ -31,8 +31,13 @@ let
       # --profile sets both the profile and the local profile directory, so the
       # cache lands in the temp dir too. --new-instance, or Firefox hands the
       # url to an already running instance and ignores the profile.
+      #
+      # Nothing removes the profile on exit. Firefox can replace itself with a
+      # new process on the same profile (the updater applying a staged update,
+      # an in-app restart), so this script getting control back does not mean
+      # the profile is closed. macOS's dirhelper clears $TMPDIR entries older
+      # than three days.
       d=$(mktemp -d)
-      trap 'rm -rf "$d"' EXIT
       "${firefoxBin}" --profile "$d" --new-instance "$@"
     '';
   };
