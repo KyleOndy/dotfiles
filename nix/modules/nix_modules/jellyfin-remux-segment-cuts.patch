@@ -1,9 +1,22 @@
 Cut remuxed HLS segments where the playlist says.
 
-jellyfin/jellyfin#18383 at 39bdf800d550, applied to 12.4 unchanged: the
-four files it touches are identical in 12.4 and in the PR's base,
-02c2951eb72d. The PR's tests are left out, since nixpkgs does not run
-them.
+jellyfin/jellyfin#18383 at 4f9ce22e60c4, all 12 commits, backported to
+12.4. The PR's tests are left out, since nixpkgs does not run them. The
+PR is cut from master at 0a4ae54bbbd8, and 12.4 lacks two master changes
+it builds on, so it differs from the PR in two places:
+
+- GetDynamicSegment: 12.4 has no jellyfin/jellyfin#18409 (ed38b70f18f6),
+  which moves starting a run into a retry loop with a token source of its
+  own. The PR's lines that start a run (GetRunStartPosition,
+  HlsRemuxStartsOnKnownKeyframe, DeleteSegmentFilesFrom and the
+  GetCommandLineArguments call) sit in 12.4's single playlist lock
+  instead, line for line.
+- GetFastSeekCommandLineParameter: 12.4 has no jellyfin/jellyfin#18578
+  (54e4dbb4fe35, release-12.z after 12.4), which adds -noaccurate_seek
+  to a remux whose audio is transcoded. The PR only exempts its own runs
+  from that, so the exemption is left out: 12.4 seeks accurately in
+  every remux, and a run that starts on a known keyframe gets its audio
+  from that keyframe, as the PR intends.
 
 Jellyfin builds a remux playlist from the file's keyframes on a grid
 counted from 0:00, while ffmpeg's hls muxer counts its cuts from where
@@ -19,7 +32,7 @@ keyframes: the run resumed at 0:50 drifted from segment 57 on, up to
 stopped, and the file named 220.ts started at 22:26.
 
 diff --git i/Jellyfin.Api/Controllers/DynamicHlsController.cs w/Jellyfin.Api/Controllers/DynamicHlsController.cs
-index 6df76de..8de2512 100644
+index 6df76de..049e3f7 100644
 --- i/Jellyfin.Api/Controllers/DynamicHlsController.cs
 +++ w/Jellyfin.Api/Controllers/DynamicHlsController.cs
 @@ -40,6 +40,9 @@ namespace Jellyfin.Api.Controllers;
@@ -68,33 +81,42 @@ index 6df76de..8de2512 100644
          var playlist = _dynamicHlsPlaylistGenerator.CreateMainPlaylist(request);
  
          return new FileContentResult(Encoding.UTF8.GetBytes(playlist), MimeTypes.GetMimeType("playlist.m3u8"));
-@@ -1509,13 +1494,14 @@ public class DynamicHlsController : BaseJellyfinApiController
+@@ -1509,13 +1494,23 @@ public class DynamicHlsController : BaseJellyfinApiController
                          await DeleteLastFile(playlistPath, segmentExtension, 0).ConfigureAwait(false);
                      }
  
 -                    streamingRequest.StartTimeTicks = streamingRequest.CurrentRuntimeTicks;
-+                    var (startSegment, startTimeTicks, segmentStarts) = GetRunStartPosition(state, segmentId, streamingRequest.CurrentRuntimeTicks);
++                    var (startSegment, startTimeTicks, segmentCutArguments) = GetRunStartPosition(state, segmentId, streamingRequest.CurrentRuntimeTicks);
 +                    streamingRequest.StartTimeTicks = startTimeTicks;
++                    state.HlsRemuxStartsOnKnownKeyframe = segmentCutArguments is not null;
++
++                    if (segmentCutArguments is not null)
++                    {
++                        // The segment muxer creates a segment's file when it starts writing it, and GetSegmentResult serves
++                        // segment N once N + 1 exists. A segment an earlier run left behind would make the new run's
++                        // unfinished segment before it look ready, so the new run starts without them.
++                        await DeleteSegmentFilesFrom(playlistPath, segmentExtension, startSegment).ConfigureAwait(false);
++                    }
  
                      state.WaitForPath = segmentPath;
                      job = await _transcodeManager.StartFfMpeg(
                          state,
                          playlistPath,
 -                        GetCommandLineArguments(playlistPath, state, false, segmentId),
-+                        GetCommandLineArguments(playlistPath, state, false, startSegment, segmentStarts),
++                        GetCommandLineArguments(playlistPath, state, false, startSegment, segmentCutArguments),
                          Request.HttpContext.User.GetUserId(),
                          TranscodingJobType,
                          cancellationTokenSource).ConfigureAwait(false);
-@@ -1575,7 +1561,7 @@ public class DynamicHlsController : BaseJellyfinApiController
+@@ -1575,7 +1570,7 @@ public class DynamicHlsController : BaseJellyfinApiController
          return segments;
      }
  
 -    private string GetCommandLineArguments(string outputPath, StreamState state, bool isEventPlaylist, int startNumber)
-+    private string GetCommandLineArguments(string outputPath, StreamState state, bool isEventPlaylist, int startNumber, long[]? segmentStarts = null)
++    private string GetCommandLineArguments(string outputPath, StreamState state, bool isEventPlaylist, int startNumber, string? segmentCutArguments = null)
      {
          var videoCodec = _encodingHelper.GetVideoEncoder(state, _encodingOptions);
          var threads = EncodingHelper.GetNumberOfThreads(state, _encodingOptions, videoCodec);
-@@ -1586,11 +1572,35 @@ public class DynamicHlsController : BaseJellyfinApiController
+@@ -1586,11 +1581,36 @@ public class DynamicHlsController : BaseJellyfinApiController
          var outputFileNameWithoutExtension = Path.GetFileNameWithoutExtension(outputPath);
          var outputPrefix = Path.Combine(directory, outputFileNameWithoutExtension);
          var outputExtension = EncodingHelper.GetSegmentFileExtension(state.Request.SegmentContainer);
@@ -108,8 +130,9 @@ index 6df76de..8de2512 100644
 +            ? _encodingOptions.MaxMuxingQueueSize.ToString(CultureInfo.InvariantCulture)
 +            : "128";
 +
-+        var muxerArguments = segmentStarts is not null
-+            ? GetSegmentMuxerArguments(startNumber, GetSegmentCutArguments(segmentStarts, startNumber), outputPrefix, outputExtension)
++        // A segment-muxer run from any segment but the first one seeks
++        var muxerArguments = segmentCutArguments is not null
++            ? GetSegmentMuxerArguments(startNumber, startNumber > 0, segmentCutArguments, outputPrefix, outputExtension)
 +            : GetHlsMuxerArguments(state, isEventPlaylist, startNumber, outputPath, outputPrefix, outputExtension);
 +
 +        return string.Format(
@@ -132,7 +155,7 @@ index 6df76de..8de2512 100644
          var hlsArguments = $"-hls_playlist_type {(isEventPlaylist ? "event" : "vod")} -hls_list_size 0";
  
          if (string.Equals(segmentContainer, "ts", StringComparison.OrdinalIgnoreCase))
-@@ -1604,7 +1614,7 @@ public class DynamicHlsController : BaseJellyfinApiController
+@@ -1604,7 +1624,7 @@ public class DynamicHlsController : BaseJellyfinApiController
                  // on Windows, the path of fmp4 header file needs to be configured
                  true => " -hls_fmp4_init_filename \"" + outputPrefix + "-1" + outputExtension + "\"",
                  // on Linux/Unix, ffmpeg generate fmp4 header file to m3u8 output folder
@@ -141,7 +164,7 @@ index 6df76de..8de2512 100644
              };
  
              var useLegacySegmentOption = _mediaEncoder.EncoderVersion < _minFFmpegHlsSegmentOptions;
-@@ -1624,10 +1634,6 @@ public class DynamicHlsController : BaseJellyfinApiController
+@@ -1624,10 +1644,6 @@ public class DynamicHlsController : BaseJellyfinApiController
              segmentFormat = "mpegts";
          }
  
@@ -152,7 +175,7 @@ index 6df76de..8de2512 100644
          var baseUrlParam = string.Empty;
          if (isEventPlaylist)
          {
-@@ -1639,21 +1645,145 @@ public class DynamicHlsController : BaseJellyfinApiController
+@@ -1639,21 +1655,178 @@ public class DynamicHlsController : BaseJellyfinApiController
  
          return string.Format(
              CultureInfo.InvariantCulture,
@@ -176,16 +199,18 @@ index 6df76de..8de2512 100644
 +            outputPath.EscapeProcessArgument());
 +    }
 +
-+    private bool TryGetSegmentMuxerSegmentStarts(StreamState state, [NotNullWhen(true)] out long[]? segmentStarts)
++    private bool TryGetSegmentMuxerSegmentStarts(StreamState state, [NotNullWhen(true)] out long[]? segmentStarts, out long firstKeyframeTicks)
 +    {
 +        // The hls muxer cuts from wherever ffmpeg restarted, so after a seek its segments drift from the keyframe playlist.
 +        // The segment muxer cuts at the playlist's own times, relative to its first packet since FFmpeg 6.0, which requires
 +        // a playlist cut at keyframes: the even grid of a file without keyframe data is not.
 +        segmentStarts = null;
++        firstKeyframeTicks = 0;
 +        if (!state.IsOutputVideo
 +            || !EncodingHelper.IsCopyCodec(state.OutputVideoCodec)
 +            || _mediaEncoder.EncoderVersion < _minFFmpegSegmentTimesFromFirstPacket
-+            || !_dynamicHlsPlaylistGenerator.TryGetKeyframeSegmentLengths(GetMainPlaylistRequest(state, string.Empty, string.Empty), out var segmentLengths)
++            || !CanWriteInitSegmentBeforePackets(state.Request.SegmentContainer, state.OutputAudioCodec, state.AudioStream?.Codec)
++            || !_dynamicHlsPlaylistGenerator.TryGetKeyframeSegmentLengths(GetMainPlaylistRequest(state, string.Empty, string.Empty), out var segmentLengths, out firstKeyframeTicks)
 +            || segmentLengths.Count == 0)
 +        {
 +            return false;
@@ -194,7 +219,7 @@ index 6df76de..8de2512 100644
 +        // The muxers write different init files, so a stream keeps one muxer: if the cut list from the first segment
 +        // does not fit in a command line, every run uses the hls muxer.
 +        var starts = GetSegmentStartTicks(segmentLengths);
-+        if (GetSegmentCutArguments(starts, 0).Length > MaxSegmentCutArgumentsLength)
++        if (GetSegmentCutArguments(starts, 0, firstKeyframeTicks).Length > MaxSegmentCutArgumentsLength)
 +        {
 +            return false;
 +        }
@@ -203,32 +228,54 @@ index 6df76de..8de2512 100644
 +        return true;
 +    }
 +
-+    private static string GetSegmentMuxerArguments(int startNumber, string cutArguments, string outputPrefix, string outputExtension)
++    internal static bool CanWriteInitSegmentBeforePackets(string? segmentContainer, string? outputAudioCodec, string? audioCodec)
 +    {
-+        var formatArguments = "-segment_format mpegts";
++        // The segment muxer writes the fMP4 init segment before it gets the first packet. For these codecs the mp4 muxer
++        // takes the sample description from a packet and fails without one, so copying them into fMP4 keeps the hls muxer,
++        // which delays the init segment until the first packets are there.
++        return !string.Equals(segmentContainer, "mp4", StringComparison.OrdinalIgnoreCase)
++            || !EncodingHelper.IsCopyCodec(outputAudioCodec)
++            || !(string.Equals(audioCodec, "ac3", StringComparison.OrdinalIgnoreCase)
++                || string.Equals(audioCodec, "eac3", StringComparison.OrdinalIgnoreCase)
++                || string.Equals(audioCodec, "truehd", StringComparison.OrdinalIgnoreCase));
++    }
++
++    internal static string GetSegmentMuxerArguments(int startNumber, bool isSeeking, string cutArguments, string outputPrefix, string outputExtension)
++    {
++        // The seek goes to the start keyframe's own time, and ffmpeg lands on that keyframe or on an earlier one (in
++        // containers that seek by DTS it seeks 3/23 s early when a stream has B-frames). -copypriorss 0 drops the copied
++        // packets before the seek time, so the run starts on the keyframe itself, which the cut times are counted from.
++        var copyArguments = isSeeking ? "-copypriorss 0 " : string.Empty;
++
++        // The muxer of a segment sees only the options given here, so avoid_negative_ts is repeated for it. Every MPEG-TS
++        // segment has a muxer of its own, which would otherwise shift a segment that starts with a negative DTS and no other.
++        var formatArguments = "-segment_format mpegts -segment_format_options avoid_negative_ts=disabled";
 +        if (string.Equals(outputExtension, ".mp4", StringComparison.OrdinalIgnoreCase))
 +        {
 +            // The init file is written before the first packet, so no edit list can carry the first frame's composition offset:
 +            // frag_discont puts the tfdt on the keyframe's PTS and negative_cts_offsets gives that keyframe an offset of 0.
-+            // HLS does not use SIDX. The inner mp4 muxer sees only these options, so avoid_negative_ts is repeated here.
++            // HLS does not use SIDX.
 +            formatArguments = "-segment_format mp4 -segment_format_options movflags=+frag_custom+dash+frag_discont+skip_sidx+negative_cts_offsets:avoid_negative_ts=disabled"
 +                + " -segment_header_filename \"" + outputPrefix + "-1" + outputExtension + "\"";
 +        }
 +
 +        return string.Format(
 +            CultureInfo.InvariantCulture,
-+            "-f segment {0} -segment_start_number {1} {2} -y \"{3}\"",
++            "{0}-f segment {1} -segment_start_number {2} {3} -y \"{4}\"",
++            copyArguments,
 +            formatArguments,
 +            startNumber.ToString(CultureInfo.InvariantCulture),
 +            cutArguments,
 +            (outputPrefix + "%d" + outputExtension).EscapeProcessArgument());
 +    }
 +
-+    internal static string GetSegmentCutArguments(IReadOnlyList<long> segmentStarts, int startSegment)
++    internal static string GetSegmentCutArguments(IReadOnlyList<long> segmentStarts, int startSegment, long firstKeyframeTicks)
 +    {
-+        // Cut times are relative to the first packet, the keyframe the seek lands on, which is at most the remux seek offset
-+        // after the segment start. The same offset as segment_time_delta lets each cut still land on its own keyframe.
-+        var startTicks = segmentStarts[startSegment];
++        // Cut times are relative to the first video packet, the keyframe the run starts on. A run from the first segment
++        // does not seek and starts on the first keyframe of the file, which can be later than that segment's start of 0.
++        // The times are rounded to the millisecond, so segment_time_delta allows a cut that much before its time: each cut
++        // is the first keyframe from there on.
++        var startTicks = startSegment == 0 ? firstKeyframeTicks : segmentStarts[startSegment];
 +        var cutTimes = segmentStarts
 +            .Skip(startSegment + 1)
 +            .Select(ticks => TimeSpan.FromTicks(ticks - startTicks).TotalSeconds.ToString("0.000", CultureInfo.InvariantCulture))
@@ -239,29 +286,38 @@ index 6df76de..8de2512 100644
 +            return "-segment_time 86400";
 +        }
 +
-+        var seekOffset = TimeSpan.FromTicks(EncodingHelper.HlsRemuxSeekOffsetTicks).TotalSeconds.ToString(CultureInfo.InvariantCulture);
-+        return "-segment_times " + string.Join(',', cutTimes) + " -segment_time_delta " + seekOffset;
++        return "-segment_times " + string.Join(',', cutTimes) + " -segment_time_delta 0.001";
 +    }
 +
-+    private (int SegmentId, long StartTimeTicks, long[]? SegmentStarts) GetRunStartPosition(StreamState state, int segmentId, long currentRuntimeTicks)
++    private (int SegmentId, long StartTimeTicks, string? SegmentCutArguments) GetRunStartPosition(StreamState state, int segmentId, long currentRuntimeTicks)
 +    {
-+        // A segment past the playlist's end comes from a playlist written before the file changed, only the hls muxer can produce it
-+        if (TryGetSegmentMuxerSegmentStarts(state, out var segmentStarts) && segmentId < segmentStarts.Length)
++        if (TryGetSegmentMuxerSegmentStarts(state, out var segmentStarts, out var firstKeyframeTicks)
++            && IsPlaylistSegment(segmentStarts, segmentId, currentRuntimeTicks))
 +        {
 +            var startSegment = GetSeekableSegment(segmentStarts, segmentId, state.RunTimeTicks ?? 0);
-+            return (startSegment, segmentStarts[startSegment], segmentStarts);
++            return (startSegment, segmentStarts[startSegment], GetSegmentCutArguments(segmentStarts, startSegment, firstKeyframeTicks));
 +        }
 +
 +        return (segmentId, currentRuntimeTicks, null);
++    }
++
++    internal static bool IsPlaylistSegment(IReadOnlyList<long> segmentStarts, int segmentId, long runtimeTicks)
++    {
++        // A request for a segment that this playlist does not have, or has at another position, comes from a playlist made
++        // from other keyframe data or from none: the file changed, or its keyframe data was saved after the client got its
++        // playlist. These cut times do not belong to that playlist, so such a run keeps the hls muxer.
++        return segmentId >= 0 && segmentId < segmentStarts.Count && segmentStarts[segmentId] == runtimeTicks;
 +    }
 +
 +    internal static int GetSeekableSegment(IReadOnlyList<long> segmentStarts, int segmentId, long runTimeTicks)
 +    {
 +        // Near the end of the file the seek is clamped (see GetFastSeekCommandLineParameter) and cannot reach the requested
 +        // segment, so the run starts from the last segment it still reaches. An unknown runtime is not clamped.
-+        var maxSeekTicks = runTimeTicks > 0 ? Math.Max(runTimeTicks - EncodingHelper.SeekMarginFromEndTicks, 0) : long.MaxValue;
++        var maxStartTicks = runTimeTicks > 0
++            ? Math.Max(runTimeTicks - EncodingHelper.SeekMarginFromEndTicks, 0)
++            : long.MaxValue;
 +        var segment = Math.Min(segmentId, segmentStarts.Count - 1);
-+        while (segment > 0 && segmentStarts[segment] > maxSeekTicks)
++        while (segment > 0 && segmentStarts[segment] > maxStartTicks)
 +        {
 +            segment--;
 +        }
@@ -308,8 +364,43 @@ index 6df76de..8de2512 100644
      }
  
      /// <summary>
+@@ -2069,6 +2242,34 @@ public class DynamicHlsController : BaseJellyfinApiController
+         await DeleteFile(file.FullName, retryCount).ConfigureAwait(false);
+     }
+ 
++    private async Task DeleteSegmentFilesFrom(string playlistPath, string segmentExtension, int startSegment)
++    {
++        var folder = Path.GetDirectoryName(playlistPath) ?? throw new ArgumentException("Path can't be a root directory.", nameof(playlistPath));
++        var filePrefix = Path.GetFileNameWithoutExtension(playlistPath);
++
++        List<FileSystemMetadata> files;
++        try
++        {
++            files = _fileSystem.GetFiles(folder, new[] { segmentExtension }, true, false).ToList();
++        }
++        catch (IOException)
++        {
++            return;
++        }
++
++        foreach (var file in files)
++        {
++            // NumberStyles.None leaves out the fMP4 init file, "<prefix>-1"
++            var name = Path.GetFileNameWithoutExtension(file.Name);
++            if (name.StartsWith(filePrefix, StringComparison.OrdinalIgnoreCase)
++                && int.TryParse(name.AsSpan(filePrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out var index)
++                && index >= startSegment)
++            {
++                await DeleteFile(file.FullName, 0).ConfigureAwait(false);
++            }
++        }
++    }
++
+     private async Task DeleteFile(string path, int retryCount)
+     {
+         if (retryCount >= 5)
 diff --git i/MediaBrowser.Controller/MediaEncoding/EncodingHelper.cs w/MediaBrowser.Controller/MediaEncoding/EncodingHelper.cs
-index ebfa781..d6a34e1 100644
+index ebfa781..f7e21fd 100644
 --- i/MediaBrowser.Controller/MediaEncoding/EncodingHelper.cs
 +++ w/MediaBrowser.Controller/MediaEncoding/EncodingHelper.cs
 @@ -47,6 +47,16 @@ namespace MediaBrowser.Controller.MediaEncoding
@@ -329,12 +420,18 @@ index ebfa781..d6a34e1 100644
          private const string _defaultMjpegEncoder = "mjpeg";
  
          private const string QsvAlias = "qs";
-@@ -3106,13 +3116,13 @@ namespace MediaBrowser.Controller.MediaEncoding
-                 // Workaround this by adding 0.5s offset to the seeking time to get the exact keyframe on most videos.
+@@ -3103,16 +3113,18 @@ namespace MediaBrowser.Controller.MediaEncoding
+             {
+                 // For direct streaming/remuxing, HLS segments start at keyframes.
+                 // However, ffmpeg will seek to previous keyframe when the exact frame time is the input
+-                // Workaround this by adding 0.5s offset to the seeking time to get the exact keyframe on most videos.
++                // Workaround this by adding an offset to the seeking time to get the exact keyframe on most videos.
                  // This will help subtitle syncing.
++                // A run that starts on a keyframe from the keyframe data seeks to that keyframe's own time instead: ffmpeg
++                // lands on it or on an earlier keyframe, and -copypriorss 0 drops the packets before it.
                  var isHlsRemuxing = state.IsVideoRequest && state.TranscodingType is TranscodingJobType.Hls && IsCopyCodec(state.OutputVideoCodec);
 -                var seekTick = isHlsRemuxing ? time + 5000000L : time;
-+                var seekTick = isHlsRemuxing ? time + HlsRemuxSeekOffsetTicks : time;
++                var seekTick = isHlsRemuxing && !state.HlsRemuxStartsOnKnownKeyframe ? time + HlsRemuxSeekOffsetTicks : time;
  
                  // Seeking beyond EOF makes no sense in transcoding. Clamp the seekTick value to
 -                // [0, RuntimeTicks - 5.0s], so that the muxer gets packets and avoid error codes.
@@ -346,16 +443,33 @@ index ebfa781..d6a34e1 100644
                  }
  
                  seekParam += string.Format(CultureInfo.InvariantCulture, "-ss {0}", _mediaEncoder.GetTimeParameter(seekTick));
+diff --git i/MediaBrowser.Controller/MediaEncoding/EncodingJobInfo.cs w/MediaBrowser.Controller/MediaEncoding/EncodingJobInfo.cs
+index 314cd32..87d3633 100644
+--- i/MediaBrowser.Controller/MediaEncoding/EncodingJobInfo.cs
++++ w/MediaBrowser.Controller/MediaEncoding/EncodingJobInfo.cs
+@@ -136,6 +136,12 @@ namespace MediaBrowser.Controller.MediaEncoding
+ 
+         public bool IsVideoRequest { get; set; }
+ 
++        /// <summary>
++        /// Gets or sets a value indicating whether an HLS remux starts on a keyframe taken from the file's keyframe data.
++        /// The seek then goes to that keyframe's own time, without the offset of <see cref="EncodingHelper.HlsRemuxSeekOffsetTicks"/>.
++        /// </summary>
++        public bool HlsRemuxStartsOnKnownKeyframe { get; set; }
++
+         public TranscodingJobType TranscodingType { get; set; }
+ 
+         public long? StartTimeTicks => BaseRequest.StartTimeTicks;
 diff --git i/src/Jellyfin.MediaEncoding.Hls/Playlist/DynamicHlsPlaylistGenerator.cs w/src/Jellyfin.MediaEncoding.Hls/Playlist/DynamicHlsPlaylistGenerator.cs
-index c970fd8..f703ac7 100644
+index c970fd8..67aaa1c 100644
 --- i/src/Jellyfin.MediaEncoding.Hls/Playlist/DynamicHlsPlaylistGenerator.cs
 +++ w/src/Jellyfin.MediaEncoding.Hls/Playlist/DynamicHlsPlaylistGenerator.cs
-@@ -31,21 +31,28 @@ public class DynamicHlsPlaylistGenerator : IDynamicHlsPlaylistGenerator
+@@ -31,21 +31,30 @@ public class DynamicHlsPlaylistGenerator : IDynamicHlsPlaylistGenerator
      }
  
      /// <inheritdoc />
 -    public string CreateMainPlaylist(CreateMainPlaylistRequest request)
-+    public bool TryGetKeyframeSegmentLengths(CreateMainPlaylistRequest request, [NotNullWhen(true)] out IReadOnlyList<double>? segmentLengths)
++    public bool TryGetKeyframeSegmentLengths(CreateMainPlaylistRequest request, [NotNullWhen(true)] out IReadOnlyList<double>? segmentLengths, out long firstKeyframeTicks)
      {
 -        IReadOnlyList<double> segments;
          // For video transcodes it is sufficient with equal length segments as ffmpeg will create new keyframes
@@ -369,17 +483,19 @@ index c970fd8..f703ac7 100644
 -        {
 -            segments = ComputeEqualLengthSegments(request.DesiredSegmentLengthMs, request.TotalRuntimeTicks);
 +            segmentLengths = ComputeSegments(keyframeData, request.DesiredSegmentLengthMs);
++            firstKeyframeTicks = keyframeData.KeyframeTicks.Count > 0 ? keyframeData.KeyframeTicks[0] : 0;
 +            return true;
          }
  
 +        segmentLengths = null;
++        firstKeyframeTicks = 0;
 +        return false;
 +    }
 +
 +    /// <inheritdoc />
 +    public string CreateMainPlaylist(CreateMainPlaylistRequest request)
 +    {
-+        var segments = TryGetKeyframeSegmentLengths(request, out var keyframeSegments)
++        var segments = TryGetKeyframeSegmentLengths(request, out var keyframeSegments, out _)
 +            ? keyframeSegments
 +            : ComputeEqualLengthSegments(request.DesiredSegmentLengthMs, request.TotalRuntimeTicks);
 +
@@ -387,7 +503,7 @@ index c970fd8..f703ac7 100644
  
          // http://ffmpeg.org/ffmpeg-all.html#toc-hls-2
 diff --git i/src/Jellyfin.MediaEncoding.Hls/Playlist/IDynamicHlsPlaylistGenerator.cs w/src/Jellyfin.MediaEncoding.Hls/Playlist/IDynamicHlsPlaylistGenerator.cs
-index 32432e3..c64d19d 100644
+index 32432e3..df43782 100644
 --- i/src/Jellyfin.MediaEncoding.Hls/Playlist/IDynamicHlsPlaylistGenerator.cs
 +++ w/src/Jellyfin.MediaEncoding.Hls/Playlist/IDynamicHlsPlaylistGenerator.cs
 @@ -1,3 +1,6 @@
@@ -397,7 +513,7 @@ index 32432e3..c64d19d 100644
  namespace Jellyfin.MediaEncoding.Hls.Playlist;
  
  /// <summary>
-@@ -11,4 +14,12 @@ public interface IDynamicHlsPlaylistGenerator
+@@ -11,4 +14,13 @@ public interface IDynamicHlsPlaylistGenerator
      /// <param name="request">An instance of the <see cref="CreateMainPlaylistRequest"/> class.</param>
      /// <returns>The playlist as a formatted string.</returns>
      string CreateMainPlaylist(CreateMainPlaylistRequest request);
@@ -407,6 +523,7 @@ index 32432e3..c64d19d 100644
 +    /// </summary>
 +    /// <param name="request">An instance of the <see cref="CreateMainPlaylistRequest"/> class.</param>
 +    /// <param name="segmentLengths">The segment lengths in seconds, in playlist order.</param>
++    /// <param name="firstKeyframeTicks">The time of the file's first keyframe in ticks. The first segment starts at 0 even when this is later.</param>
 +    /// <returns><c>true</c> if the playlist is cut at keyframes, <c>false</c> if it uses equal lengths because the video is transcoded or has no keyframe data.</returns>
-+    bool TryGetKeyframeSegmentLengths(CreateMainPlaylistRequest request, [NotNullWhen(true)] out IReadOnlyList<double>? segmentLengths);
++    bool TryGetKeyframeSegmentLengths(CreateMainPlaylistRequest request, [NotNullWhen(true)] out IReadOnlyList<double>? segmentLengths, out long firstKeyframeTicks);
  }

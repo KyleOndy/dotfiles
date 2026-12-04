@@ -11,58 +11,32 @@ in one burst, so this went from once in October to six times that night.
 A stop report's kill also deletes every file with the playlist's prefix
 1.5 s later, the new run's included.
 
-Before starting a run, delete this playlist's segments at and after its
-first segment, and have the delayed delete skip files written after the
-killed ffmpeg exited. Upstream 12.4 has the same readiness test and the
-same delete.
+jellyfin/jellyfin#18383 (53dab9ed0bf0) deletes this playlist's segments
+at and after a segment-muxer run's first segment. This deletes them
+before every run, hls muxer included, and has the delayed delete skip
+files written after the killed ffmpeg exited. Upstream 12.4 has the same
+readiness test and the same delete.
 
 --- a/Jellyfin.Api/Controllers/DynamicHlsController.cs
 +++ b/Jellyfin.Api/Controllers/DynamicHlsController.cs
-@@ -1497,6 +1497,8 @@
-                     var (startSegment, startTimeTicks, segmentStarts) = GetRunStartPosition(state, segmentId, streamingRequest.CurrentRuntimeTicks);
+@@ -1498,13 +1498,10 @@
                      streamingRequest.StartTimeTicks = startTimeTicks;
+                     state.HlsRemuxStartsOnKnownKeyframe = segmentCutArguments is not null;
  
+-                    if (segmentCutArguments is not null)
+-                    {
+-                        // The segment muxer creates a segment's file when it starts writing it, and GetSegmentResult serves
+-                        // segment N once N + 1 exists. A segment an earlier run left behind would make the new run's
+-                        // unfinished segment before it look ready, so the new run starts without them.
+-                        await DeleteSegmentFilesFrom(playlistPath, segmentExtension, startSegment).ConfigureAwait(false);
+-                    }
++                    // GetSegmentResult serves segment N once N + 1 exists, so a segment an earlier run left behind would make the
++                    // new run's unfinished segment before it look ready. The hls muxer writes a segment in one burst, which
++                    // narrows that window without closing it, so every run starts without them.
 +                    await DeleteSegmentFilesFrom(playlistPath, segmentExtension, startSegment).ConfigureAwait(false);
-+
+ 
                      state.WaitForPath = segmentPath;
                      job = await _transcodeManager.StartFfMpeg(
-                         state,
-@@ -2199,6 +2201,35 @@
-         await DeleteFile(file.FullName, retryCount).ConfigureAwait(false);
-     }
- 
-+    private async Task DeleteSegmentFilesFrom(string playlistPath, string segmentExtension, int startSegment)
-+    {
-+        // A segment counts as ready once the next one exists, so a file an earlier run of this playlist left at or
-+        // after the new run's start would get the new run's segment served while ffmpeg is still writing it.
-+        var folder = Path.GetDirectoryName(playlistPath) ?? throw new ArgumentException("Path can't be a root directory.", nameof(playlistPath));
-+        var filePrefix = Path.GetFileNameWithoutExtension(playlistPath);
-+
-+        List<FileSystemMetadata> files;
-+        try
-+        {
-+            files = _fileSystem.GetFiles(folder, new[] { segmentExtension }, true, false).ToList();
-+        }
-+        catch (IOException)
-+        {
-+            return;
-+        }
-+
-+        foreach (var file in files)
-+        {
-+            var name = Path.GetFileNameWithoutExtension(file.Name);
-+            if (name.StartsWith(filePrefix, StringComparison.OrdinalIgnoreCase)
-+                && int.TryParse(name.AsSpan(filePrefix.Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out var index)
-+                && index >= startSegment)
-+            {
-+                await DeleteFile(file.FullName, 0).ConfigureAwait(false);
-+            }
-+        }
-+    }
-+
-     private async Task DeleteFile(string path, int retryCount)
-     {
-         if (retryCount >= 5)
 --- a/MediaBrowser.MediaEncoding/Transcoding/TranscodeManager.cs
 +++ b/MediaBrowser.MediaEncoding/Transcoding/TranscodeManager.cs
 @@ -235,9 +235,12 @@

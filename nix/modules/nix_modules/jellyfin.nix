@@ -261,11 +261,11 @@ in
       # Remuxed HLS drifts from its playlist after a resume and stalls the
       # Roku: https://github.com/jellyfin/jellyfin/issues/17966. The first
       # patch is https://github.com/jellyfin/jellyfin/pull/18383 at
-      # 39bdf800d550; no release carries it. The second keeps a restarted run
-      # from serving a segment ffmpeg is still writing, which the first's
-      # in-place segment muxer makes frequent. The third ends each ffmpeg job
-      # log line with a newline, so Alloy ships a run's last line when it is
-      # written.
+      # 4f9ce22e60c4; no release carries it. The second extends its delete of
+      # a restarted run's leftover segments to hls-muxer runs, and keeps a
+      # stop report's delayed delete off a newer run's files. The third ends
+      # each ffmpeg job log line with a newline, so Alloy ships a run's last
+      # line when it is written.
       package = pkgs.jellyfin.overrideAttrs (old: {
         patches = (old.patches or [ ]) ++ [
           ./jellyfin-remux-segment-cuts.patch
