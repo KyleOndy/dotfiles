@@ -15,6 +15,14 @@ let
   cfg = config.systemFoundry.monitoringAgent;
   logDir = "/var/log/monitoring-agent";
 
+  pidFile = name: "/var/run/org.ondy.${name}.pid";
+  # The pid is the daemon's own: nix-darwin's wrapper, this script and the
+  # daemon each exec the next.
+  writePidAndExec = name: args: ''
+    echo $$ >${pidFile name}
+    exec ${escapeShellArgs args}
+  '';
+
   vmagentScrapeConfig = pkgs.writeText "vmagent-scrape-config.yaml" (
     builtins.toJSON {
       global.scrape_interval = "15s";
@@ -93,11 +101,11 @@ in
       fi
     '';
 
-    # `command`, not ProgramArguments, so nix-darwin waits for /nix/store via
+    # `script`, not ProgramArguments, so nix-darwin waits for /nix/store via
     # /bin/wait4path. launchd loads these plists at boot before that volume
     # mounts, and a daemon exec'ing /nix/store directly stays in EX_CONFIG.
     launchd.daemons.node-exporter = {
-      command = escapeShellArgs [
+      script = writePidAndExec "node-exporter" [
         "${pkgs.prometheus-node-exporter}/bin/node_exporter"
         "--web.listen-address=127.0.0.1:9100"
         # Every APFS volume in a container reports the container's free
@@ -120,7 +128,7 @@ in
     };
 
     launchd.daemons.vmagent = {
-      command = escapeShellArgs (
+      script = writePidAndExec "vmagent" (
         [
           "${pkgs.vmagent}/bin/vmagent"
           # The default is every interface, where /api/v1/write would relay
@@ -145,6 +153,28 @@ in
           SSL_CERT_FILE = "${config.environment.etc."ssl/certs/ca-certificates.crt".source}";
         };
       };
+    };
+
+    # launchd opens StandardOutPath once per spawn and newsyslog can only
+    # rename, so a daemon would keep writing to the rotated file. SIGTERM
+    # (15) after the rename makes KeepAlive start it again on a fresh one.
+    # size is in KB; newsyslog checks it hourly at :30.
+    system.newsyslog = {
+      enable = true;
+      files.monitoring-agent =
+        map
+          (name: {
+            logfilename = "${logDir}/${name}.log";
+            count = 5;
+            size = "1024";
+            flags = [ "Z" ];
+            pidFile = pidFile name;
+            signal = "15";
+          })
+          [
+            "node-exporter"
+            "vmagent"
+          ];
     };
   };
 }
