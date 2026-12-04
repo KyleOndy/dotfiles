@@ -128,8 +128,7 @@ let
           // optionalAttrs (!dynamicUser) {
             user = name;
             group = cfg.group;
-          }
-          // (spec.serviceArgs or { });
+          };
 
           systemFoundry.caddyReverseProxy.sites."${cfg.domainName}" =
             mkIf config.systemFoundry.caddyReverseProxy.enable
