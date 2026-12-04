@@ -24,12 +24,6 @@ in
       default = "/mnt/storage/media/music";
       description = "Path to the music library";
     };
-
-    port = mkOption {
-      type = types.port;
-      default = 4533;
-      description = "Port for navidrome";
-    };
   };
 
   config = mkIf cfg.enable {
@@ -37,8 +31,6 @@ in
       enable = true;
       settings = {
         MusicFolder = cfg.musicFolder;
-        Address = "127.0.0.1";
-        Port = cfg.port;
         Prometheus = {
           Enabled = true;
           MetricsPath = metricsPath;
@@ -50,7 +42,7 @@ in
       mkIf config.systemFoundry.caddyReverseProxy.enable
         {
           enable = true;
-          proxyPass = "http://127.0.0.1:${toString cfg.port}";
+          proxyPass = "http://127.0.0.1:${toString config.services.navidrome.settings.Port}";
           # Navidrome serves metrics on its app port, so every vhost proxying
           # it, the public alias included, would publish them.
           extraCaddyConfig = "respond ${metricsPath}* 404";

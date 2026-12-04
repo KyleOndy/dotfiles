@@ -26,8 +26,6 @@ let
       # CPython, unlike the .NET runtime behind the others, does not need
       # writable and executable pages.
       extraHardening.MemoryDenyWriteExecute = true;
-      # Left on the module default rather than pinned like the others.
-      setPackage = false;
     };
 
     prowlarr = {
@@ -137,7 +135,6 @@ let
           services.${name} = {
             enable = true;
           }
-          // optionalAttrs (spec.setPackage or true) { package = pkgs.${name}; }
           // optionalAttrs (!dynamicUser) {
             user = name;
             group = cfg.group;

@@ -40,7 +40,6 @@ in
       # sabnzbd service
       sabnzbd = {
         enable = true;
-        package = pkgs.sabnzbd;
         group = cfg.group;
         # sabnzbd.ini stays writable so the web UI owns every key nix does not
         # set. The keys nix does set, the module's own defaults included, are

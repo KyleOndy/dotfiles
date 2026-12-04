@@ -60,7 +60,6 @@ in
     zramSwap = {
       enable = true;
       memoryPercent = 25; # Use up to 25% of RAM for compressed swap
-      algorithm = "zstd"; # Fast compression
       priority = 10; # Higher priority than disk swap
     };
 

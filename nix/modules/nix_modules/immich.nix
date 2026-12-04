@@ -23,12 +23,6 @@ in
       description = "Directory for Immich media storage (photos, thumbnails, encoded video). Must be writable by the immich user.";
     };
 
-    port = mkOption {
-      type = types.port;
-      default = 2283;
-      description = "Port for the Immich server";
-    };
-
     externalLibraryPaths = mkOption {
       type = types.listOf types.path;
       default = [ ];
@@ -55,7 +49,6 @@ in
     services.immich = {
       enable = true;
       host = "127.0.0.1";
-      port = cfg.port;
       mediaLocation = cfg.mediaLocation;
 
       # Allow ffmpeg to use the iGPU for hardware-accelerated video transcoding.
@@ -64,7 +57,6 @@ in
       accelerationDevices = [ "/dev/dri/renderD128" ];
 
       machine-learning = {
-        enable = true;
         # gunicorn 26 opens a control socket in $XDG_RUNTIME_DIR or ~/.gunicorn.
         # The immich user has neither (home is /var/empty), so every start
         # logs "Operation not permitted", and nothing here uses the socket.
@@ -87,19 +79,6 @@ in
         OTEL_TRACES_EXPORTER = "none";
         OTEL_LOGS_EXPORTER = "none";
       };
-
-      # settings = null means all configuration is done through the web UI.
-      # That includes creating an External Library and setting its import
-      # paths, which have no NixOS option. List those same paths in
-      # externalLibraryPaths above to hold Immich to read-only access.
-      settings = null;
-
-      database = {
-        enable = true;
-        createDB = true;
-      };
-
-      redis.enable = true;
     };
 
     # Immich enables PostgreSQL; pin the package explicitly so it doesn't follow
@@ -144,7 +123,7 @@ in
       mkIf config.systemFoundry.caddyReverseProxy.enable
         {
           enable = true;
-          proxyPass = "http://127.0.0.1:${toString cfg.port}";
+          proxyPass = "http://127.0.0.1:${toString config.services.immich.port}";
           # Disable response buffering for upload progress streaming
           flushInterval = "-1";
           # Large video uploads and ML processing can take a while

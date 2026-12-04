@@ -1,6 +1,5 @@
 {
   lib,
-  pkgs,
   config,
   ...
 }:
@@ -26,7 +25,6 @@ in
       seerr = {
         # currently all config is done via the web.
         enable = true;
-        package = pkgs.seerr;
       };
     };
 

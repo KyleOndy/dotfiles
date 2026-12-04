@@ -141,7 +141,6 @@ in
     services.qbittorrent = {
       enable = true;
       group = cfg.group;
-      webuiPort = 8080;
     };
 
     # qBittorrent.conf holds the API key in plain text and is rewritten under
