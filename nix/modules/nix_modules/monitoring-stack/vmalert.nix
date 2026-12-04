@@ -1689,8 +1689,9 @@ in
         - name: cogsworth_monitoring
           interval: 30s
           rules:
+            # SystemdServiceFailed already mails a failed unit.
             - alert: CogsworthServiceDown
-              expr: node_systemd_unit_state{host="cogsworth",name="cogsworth.service",state="active"} != 1
+              expr: node_systemd_unit_state{host="cogsworth",name="cogsworth.service",state="active"} != 1 unless on(host, name) node_systemd_unit_state{state="failed"} == 1
               for: 5m
               labels:
                 severity: critical
