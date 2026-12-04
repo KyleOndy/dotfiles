@@ -139,13 +139,11 @@ remove_worktree() {
 		return 0
 	fi
 
-	local result
+	local result=0
 	if [[ $force == true ]]; then
-		git worktree remove --force "$path"
-		result=$?
+		git worktree remove --force "$path" || result=$?
 	else
-		git worktree remove "$path"
-		result=$?
+		git worktree remove "$path" || result=$?
 	fi
 
 	if [[ $result -eq 0 ]]; then
@@ -255,16 +253,18 @@ interactive_cleanup() {
 
 	# Remove selected worktrees
 	echo ""
+	local failed=0
 	for info in "${to_remove[@]}"; do
 		IFS='|' read -r path branch age_days is_merged remote_deleted has_changes has_unpushed last_commit_date <<<"$info"
 		local force=false
 		if [[ $has_changes == "true" ]]; then
 			force=true
 		fi
-		remove_worktree "$path" "$force"
+		remove_worktree "$path" "$force" || failed=1
 	done
 
 	echo ""
+	[[ $failed -eq 0 ]] || die "Some worktrees were not removed."
 	echo -e "${COLOR_GREEN}Cleanup complete.${COLOR_RESET}"
 }
 
@@ -361,12 +361,14 @@ automated_cleanup() {
 
 	# Remove worktrees
 	echo ""
+	local failed=0
 	for info in "${to_remove[@]}"; do
 		IFS='|' read -r path branch age_days is_merged remote_deleted has_changes has_unpushed last_commit_date <<<"$info"
-		remove_worktree "$path" false
+		remove_worktree "$path" false || failed=1
 	done
 
 	echo ""
+	[[ $failed -eq 0 ]] || die "Some worktrees were not removed."
 	echo -e "${COLOR_GREEN}Cleanup complete.${COLOR_RESET}"
 }
 
