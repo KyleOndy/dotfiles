@@ -404,11 +404,15 @@ in
           write_metrics
 
           key=$(cat "$CREDENTIALS_DIRECTORY/jellyfin-api-key")
-          auth="Authorization: MediaBrowser Token=\"$key\""
+
+          # The header goes in on stdin, so the key never lands in curl's argv.
+          jellyfin() {
+            printf 'Authorization: MediaBrowser Token="%s"\n' "$key" | curl -H @- "$@"
+          }
 
           # Tolerated rather than fatal: the metrics above are already written,
           # and the backstop below still has work to do if Jellyfin is down.
-          uid=$(curl -sSf --max-time 30 -H "$auth" "$API/Users" 2>/dev/null \
+          uid=$(jellyfin -sSf --max-time 30 "$API/Users" 2>/dev/null \
             | jq -r --arg n "${hk.jellyfinUser}" '.[] | select(.Name == $n) | .Id' || true)
 
           if [ -z "$uid" ]; then
@@ -421,7 +425,7 @@ in
             # "Shows2"), and a name lookup that misses fails silently, sweeping
             # nothing forever. The path under media_dir is unambiguous.
             # LastPlayedDate is Zulu ISO8601, so a lexical compare orders it.
-            curl -sSf --max-time 120 -H "$auth" \
+            jellyfin -sSf --max-time 120 \
               "$API/Items?userId=$uid&recursive=true&includeItemTypes=Episode&fields=Path&enableUserData=true&enableImages=false&enableTotalRecordCount=false" \
               > "$work/items.json" || true
 
@@ -483,7 +487,7 @@ in
 
           find "$MEDIA_DIR" -mindepth 1 -type d -empty -delete 2>/dev/null || true
 
-          curl -sSf --max-time 30 -X POST -o /dev/null -H "$auth" "$API/Library/Refresh" \
+          jellyfin -sSf --max-time 30 -X POST -o /dev/null "$API/Library/Refresh" \
             || echo "library refresh failed, Jellyfin will catch up on its own scan" >&2
 
           exit "$failed"
