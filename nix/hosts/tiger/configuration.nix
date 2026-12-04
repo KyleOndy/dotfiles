@@ -955,8 +955,8 @@ in
   # sops secrets before smbd starts, the same pattern as nut-genpass below but
   # sops-backed instead of self-generated since these credentials get typed
   # into a Mac and a Windows PC. Idempotent: smbpasswd -a resets the password
-  # every activation, matching how kyle's system password is enforced every
-  # activation via hashedPasswordFile rather than only on first boot.
+  # at each run, which is every boot and every change to smb_kyle_password
+  # (its restartUnits).
   systemd.services.samba-smbpasswd-seed = {
     description = "Seed the Samba passwords from sops";
     wantedBy = [ "multi-user.target" ];
@@ -2452,6 +2452,8 @@ in
     monitoring_basicauth = {
       mode = "0440";
       group = "caddy";
+      # The Caddyfile imports it, so Caddy reads it only when it adapts.
+      reloadUnits = [ "caddy.service" ];
     };
     # *arr API keys. systemd reads each as root: the .NET apps through their
     # rendered EnvironmentFile, bazarr and every consumer through
@@ -2485,8 +2487,15 @@ in
     alamode_seats.mode = "0400";
     alamode_advisor_kagi_api_key.mode = "0400";
     # Read by syncthing-init, which bcrypts it into Syncthing's config.
-    syncthing_gui_password.owner = config.services.syncthing.user;
-    bazarr_ui_password.owner = "bazarr";
+    syncthing_gui_password = {
+      owner = config.services.syncthing.user;
+      restartUnits = [ "syncthing-init.service" ];
+    };
+    # Hashed into config.yaml by bazarr's preStart.
+    bazarr_ui_password = {
+      owner = "bazarr";
+      restartUnits = [ "bazarr.service" ];
+    };
     # PIA account credentials (EnvironmentFile: PIA_USER / PIA_PASS), read by
     # pia-wg-connect.service as root to authenticate the WireGuard + port
     # forwarding API calls.
@@ -2496,7 +2505,10 @@ in
     # runs as root and reads its file directly; the other two take theirs
     # through LoadCredential.
     jellyfin_api_key_backup.mode = "0400";
-    jellyfin_api_key_exporter.mode = "0400";
+    jellyfin_api_key_exporter = {
+      mode = "0400";
+      restartUnits = [ "jellyfin-exporter.service" ];
+    };
     jellyfin_api_key_ytdl_sub.mode = "0400";
     # UniFi read-only account password for unpoller. The "unifi-poller" user
     # and group come from the upstream nixpkgs module, which runs the unit
@@ -2506,12 +2518,15 @@ in
       mode = "0440";
       group = "unifi-poller";
       sopsFile = ../../secrets/shared-cogsworth-tiger.yaml;
+      # unpoller resolves its file:// password once, at start.
+      restartUnits = [ "unifi-poller.service" ];
     };
     # Samba passwords (SMB has its own credential store, separate from the
     # system login password). Read by samba-smbpasswd-seed as root.
     smb_kyle_password = {
       mode = "0400";
       sopsFile = ../../secrets/shared-tiger-trex.yaml;
+      restartUnits = [ "samba-smbpasswd-seed.service" ];
     };
     # Full MXRoute account password: it can also delete mail and send as
     # kyle@ondy.org. Read by mail-backup, which runs as kyle.
