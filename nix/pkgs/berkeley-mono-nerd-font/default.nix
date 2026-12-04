@@ -61,7 +61,10 @@ stdenvNoCC.mkDerivation {
 
     export HOME="$TMPDIR"
     mkdir -p src patched
-    patcher=$(nerd-font-patcher --version | head -1)
+    # Not `| head -1`: the patcher prints more lines after the version, and
+    # the closed pipe makes it exit 120.
+    patcher=$(nerd-font-patcher --version)
+    patcher=''${patcher%%$'\n'*}
 
     # nerd-font-patcher writes back to the font it reads, so it needs a
     # writable copy; the store path is read-only.
