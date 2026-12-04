@@ -635,7 +635,8 @@
               pkgs.writeShellScript "flash-ergodox" ''
                 set -e
                 echo "Building Ergodox EZ firmware..."
-                ${pkgs.nix}/bin/nix build .#ergodox-firmware
+                # Linux-only (see packages); a mac hands it to a Linux builder.
+                ${pkgs.nix}/bin/nix build .#packages.x86_64-linux.ergodox-firmware
                 echo ""
                 echo "Firmware built successfully!"
                 echo ""

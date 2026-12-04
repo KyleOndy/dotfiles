@@ -2,7 +2,7 @@
 
 # Build the firmware
 build:
-	nix build ../..#ergodox-firmware
+	nix build ../..#packages.x86_64-linux.ergodox-firmware
 
 # Flash the firmware to the keyboard
 # Requires keyboard to be in bootloader mode (press reset button or QK_BOOT key)

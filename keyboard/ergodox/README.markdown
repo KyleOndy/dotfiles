@@ -90,18 +90,18 @@ QMK firmware configuration for Ergodox EZ, managed via Nix.
 
 ## Building
 
-Build firmware using Nix from the repository root, on a Linux host:
+Build firmware using Nix from the repository root:
 
 ```bash
-nix build .#ergodox-firmware
+nix build .#packages.x86_64-linux.ergodox-firmware
 ```
 
 The compiled firmware will be at `./result/ergodox_ez_base_kyleondy.hex`.
 
 The flake exposes `ergodox-firmware` on Linux only. `default.nix` sets
 `meta.platforms` to Linux for the AVR toolchain, so nixpkgs refuses to
-evaluate it on darwin. Every flash method below builds it first, so none of
-them work on the macs either.
+evaluate it on darwin. Naming the x86_64-linux package sends the build to an
+x86_64-linux builder: tiger from trex, the Rosetta VM on work-mac.
 
 ## Flashing
 
@@ -117,21 +117,11 @@ This will:
 2. Prompt you to put the keyboard in bootloader mode
 3. Flash automatically
 
-### Method 2: Using Make
-
-From the repository root:
-
-```bash
-make flash-ergodox
-```
-
-This runs the same flake app as Method 1.
-
-### Method 3: Manual Flashing
+### Method 2: Manual Flashing
 
 ```bash
 # Build the firmware
-nix build .#ergodox-firmware
+nix build .#packages.x86_64-linux.ergodox-firmware
 
 # Put keyboard in bootloader mode:
 # - Press the physical reset button on the Ergodox EZ, OR
