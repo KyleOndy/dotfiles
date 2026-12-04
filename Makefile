@@ -120,15 +120,17 @@ help: ## Show this help
 # --keep-going so a local build reports every failing derivation, not just the first.
 .PHONY: build
 build: ## Build this host's system
-	$(call WITH_NOM,$(REBUILD) --flake .#$(HOST) build --keep-going)
+	$(call WITH_NOM,$(REBUILD) $(HOST_WORK_INPUT_FLAG) --flake .#$(HOST) build --keep-going)
 
 # WORK_CONFIG only ever applies to work-mac: mkDarwinSystem imports
 # work-config's darwinModule on every darwin host, so honoring the override
 # for trex would layer the work modules onto a personal machine. The trex
 # targets deliberately ignore it.
+HOST_WORK_INPUT_FLAG = $(if $(filter work-mac,$(HOST)),$(WORK_INPUT_FLAG))
+
 .PHONY: deploy
 deploy: ## Switch this machine to the new configuration
-	$(NIX_DAEMON_BEFORE); $(call WITH_NOM,$(SWITCH) $(if $(filter work-mac,$(HOST)),$(WORK_INPUT_FLAG)) --flake .#$(HOST) switch) && $(NIX_DAEMON_RESTART)
+	$(NIX_DAEMON_BEFORE); $(call WITH_NOM,$(SWITCH) $(HOST_WORK_INPUT_FLAG) --flake .#$(HOST) switch) && $(NIX_DAEMON_RESTART)
 	@$(if $(filter trex,$(HOST)),$(DETERMINATE_NOTICE))
 	$(if $(filter work-mac trex,$(HOST)),$(ALAMODE_SEATS_CHECK))
 
