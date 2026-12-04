@@ -11,15 +11,6 @@ in
 {
   options.hmFoundry.terminal.gpg = {
     enable = mkEnableOption "gpg";
-    service = mkOption {
-      type = types.bool;
-      default = true;
-    };
-    clearCacheOnScreenLock = mkOption {
-      type = types.bool;
-      default = true;
-      description = "Clear GPG and SSH agent caches when the screen locks";
-    };
   };
 
   config = mkIf cfg.enable {
@@ -47,32 +38,12 @@ in
     };
 
     services.gpg-agent = {
-      enable = cfg.service;
+      enable = true;
       defaultCacheTtl = 28800; # GPG keys: 8 hours
       defaultCacheTtlSsh = 28800; # SSH keys: 8 hours (resets on use)
       maxCacheTtl = 28800; # GPG keys max: 8 hours
       maxCacheTtlSsh = 28800; # SSH keys max: 8 hours
-      enableSshSupport = !pkgs.stdenv.hostPlatform.isDarwin; # Linux only: GPG SSH agent for YubiKey smartcard
       pinentry.package = pkgs.pinentry-curses;
-    };
-
-    # Systemd service to clear GPG/SSH cache on screen lock
-    systemd.user.services.gpg-lock-on-screensaver = mkIf cfg.clearCacheOnScreenLock {
-      Unit = {
-        Description = "Clear GPG and SSH caches when screen locks";
-        After = [ "graphical-session.target" ];
-      };
-
-      Service = {
-        Type = "simple";
-        ExecStart = "${pkgs.bash}/bin/bash ${./gpg-lock-on-screensaver.sh}";
-        Restart = "on-failure";
-        RestartSec = "5s";
-      };
-
-      Install = {
-        WantedBy = [ "graphical-session.target" ];
-      };
     };
   };
 }
