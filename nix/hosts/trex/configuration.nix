@@ -237,6 +237,7 @@ in
   # Homebrew integration for GUI applications and tools not in nixpkgs.
   homebrew = {
     casks = lib.mkDefault [
+      "adobe-acrobat-reader" # free Acrobat; updates itself
       "alt-tab" # app switcher; macOS only draws its own on a held Cmd+Tab
       "firefox" # Mozilla's signed build, see hmFoundry.desktop.browsers.firefox
       "fujifilm-tether-app" # X-T5 tethered shooting over USB-C or Wi-Fi
