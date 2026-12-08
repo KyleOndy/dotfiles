@@ -455,8 +455,8 @@ in
   # The vendor kernel snapshot predates the linux-6.18.y backport of
   # torvalds/linux@10a47fb67340, so resolve_btfids fails to build against
   # glibc 2.44's arm64 <asm/sigcontext.h> ("unknown type name '__u128'").
-  # nvmd/nixos-raspberrypi#305 vendors the same patch; this one goes once a
-  # kernel with it lands, since applying it twice fails.
+  # Drop this once the nixos-raspberrypi input's kernel carries the fix, since
+  # applying it twice fails.
   boot.kernelPatches = [
     {
       name = "tools-add-128-bit-integer-types-for-aarch64";
