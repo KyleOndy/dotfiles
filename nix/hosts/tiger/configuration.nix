@@ -1702,6 +1702,7 @@ in
             "@CharlieBerens"
             "@colinfurze"
             "@DudeDad"
+            "@fromcarlyb"
             "@Gossip.Goblin"
             "@grahamdotzip"
             "@GxAce"
@@ -1713,6 +1714,7 @@ in
             "@theslappablejerk"
             "@treykennedy"
             "@whistlindiesel"
+            "@youmeandmargot"
           ];
           Tech = [
             "@KRAZAM"
