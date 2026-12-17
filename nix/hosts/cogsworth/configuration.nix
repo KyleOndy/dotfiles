@@ -104,6 +104,11 @@ in
     sopsFile = ../../secrets/shared-cogsworth-tiger.yaml;
   };
 
+  # UniFi API key for the internet block, which cuts the Rokus off the network.
+  sops.secrets.cogsworth_unifi_api_key = {
+    owner = "cogsworth";
+  };
+
   # Location for weather widget (Open-Meteo API, no API key required)
   sops.secrets.weather_lat = {
     owner = "cogsworth";
@@ -659,6 +664,11 @@ in
     # A path, not the password. The backend reads the file at call time, so
     # the credential never lands in the process environment.
     COGSWORTH_UNIFI_PASSWORD_FILE = config.sops.secrets.unpoller_password.path;
+    COGSWORTH_UNIFI_API_KEY_FILE = config.sops.secrets.cogsworth_unifi_api_key.path;
+    COGSWORTH_UNIFI_HOST = "10.24.89.1";
+    # The UDM's self-signed certificate, expiring 2028-11-04. Regenerating it
+    # breaks the pin and the admin page then shows the error.
+    COGSWORTH_UNIFI_CERT_SHA256 = "C7:BE:39:E5:FF:B1:3D:75:B2:5F:F0:F9:A0:BA:E0:81:19:3E:5D:6B:50:66:FC:D7:F4:64:2C:9A:A5:85:DA:A1";
     COGSWORTH_DIAGNOSTICS_CMD = lib.getExe cogsworthDiagnostics;
     LOG_LEVEL = "DEBUG";
   };

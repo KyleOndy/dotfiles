@@ -1812,6 +1812,16 @@ in
                 summary: "Cogsworth has {{ $value }} receipt(s) it could not parse"
                 description: "The receipt parser is strict: any line it doesn't recognize, or totals that don't add up, fails the whole receipt. /manage/receipts on cogsworth shows each failure's reason. A store format change needs a parser fix and then Re-parse all; a receipt that will never parse can be dismissed. `journalctl -u cogsworth -g receipts` has the log."
 
+            - alert: CogsworthInternetBlockOverdue
+              expr: cogsworth_internet_block_overdue_seconds > 900
+              for: 5m
+              labels:
+                severity: warning
+                service: cogsworth
+              annotations:
+                summary: "A Cogsworth internet block outlived its deadline"
+                description: "A block ended {{ $value | humanizeDuration }} ago and is still in place, so the Rokus are still cut off. The service lifts it at the deadline and retries each tick, so a failure is usually the UDM refusing the API key or its certificate pin no longer matching (a UDM certificate regeneration breaks COGSWORTH_UNIFI_CERT_SHA256). The admin page shows the error, and `journalctl -u cogsworth -g unifi` on cogsworth has the log."
+
             # display-loop retries every 250 ms and still records success, so
             # CogsworthJobStalled misses a stuck panel. sway 1.12 on vc4 fails
             # one power-on per wake, so the worst 5m rate in 14 days was
