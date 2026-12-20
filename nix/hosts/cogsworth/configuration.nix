@@ -1029,10 +1029,10 @@ in
       "seatd.service"
       "network.target"
     ];
-    requires = [
-      "cogsworth.service"
-      "seatd.service"
-    ];
+    # `requires` would restart Chromium on every backend deploy. The page
+    # reconnects by itself when the backend comes back.
+    wants = [ "cogsworth.service" ];
+    requires = [ "seatd.service" ];
 
     # sway-unwrapped uses execlp("sh", ...) for exec config directives; sh
     # must be on PATH.
