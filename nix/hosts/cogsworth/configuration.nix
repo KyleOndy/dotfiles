@@ -1,11 +1,29 @@
 {
   config,
+  inputs,
   pkgs,
   lib,
   modulesPath,
   ...
 }:
 let
+  # The overlays option compiles dtsText against kernel.dev, which
+  # nixos-raspberrypi's cache doesn't hold, so using it compiles the whole
+  # kernel. These overlays include no kernel headers.
+  compileOverlay =
+    {
+      name,
+      filter,
+      dtsText,
+    }:
+    {
+      inherit name filter;
+      dtboFile = pkgs.deviceTree.compileDTS {
+        name = "${name}-dtbo";
+        dtsFile = pkgs.writeText "dts" dtsText;
+      };
+    };
+
   # Build a proper derivation for the wake word models so the store path is
   # content-addressed and stable across repo commits. Using ./models directly
   # in a flake resolves to the entire flake source (-source suffix), whose hash
@@ -268,6 +286,20 @@ in
   sdImage.compressImage = false; # Faster builds
   boot.supportedFilesystems.zfs = lib.mkForce false; # Not needed, speeds up build
 
+  # From their flake outputs and not pkgs, so it matches their cache. That
+  # builds on nixos-26.05, whose kernels lack two attributes our NixOS reads.
+  # passthru leaves the store path alone.
+  boot.kernelPackages = inputs.nixos-raspberrypi.packages.aarch64-linux.linuxPackages_rpi5.extend (
+    _: prev: {
+      kernel = prev.kernel.overrideAttrs (old: {
+        passthru = old.passthru // {
+          target = "Image";
+          buildDTBs = true;
+        };
+      });
+    }
+  );
+
   # Pi 5 kernel uses 16K pages (PAGE_SHIFT=14) with 47-bit VA space.
   # NixOS defaults to 33 (assumes 4K pages, 48-bit VA) because the
   # nixos-raspberrypi kernel doesn't expose config introspection.
@@ -352,7 +384,7 @@ in
   # app configures the pull-up via libgpiod (GPIO_V2_LINE_FLAG_BIAS_PULL_UP)
   # when it opens the line at startup.
   hardware.deviceTree.overlays = [
-    {
+    (compileOverlay {
       name = "uart3-enable";
       filter = "broadcom/";
       dtsText = ''
@@ -371,8 +403,8 @@ in
           };
         };
       '';
-    }
-    {
+    })
+    (compileOverlay {
       name = "i2s-audio-combined";
       filter = "broadcom/";
       dtsText = ''
@@ -455,7 +487,7 @@ in
           };
         };
       '';
-    }
+    })
   ];
 
   boot.kernelModules = [

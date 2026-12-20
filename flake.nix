@@ -8,7 +8,8 @@
     };
     nixos-raspberrypi = {
       url = "github:nvmd/nixos-raspberrypi/main";
-      inputs.nixpkgs.follows = "nixpkgs";
+      # Keeps its own nixpkgs: their cache holds kernels built against that
+      # one, and building against ours means compiling the kernel here.
     };
     # forge's guest VM. nixos-lima supplies the guest module that makes a NixOS
     # image driveable by lima at all: lima installs its guest agent by copying a
@@ -754,7 +755,7 @@
 
         cogsworth = mkLinuxSystem {
           hostname = "cogsworth";
-          builder = inputs.nixos-raspberrypi.lib.nixosSystem;
+          builder = args: inputs.nixos-raspberrypi.lib.nixosSystem (args // { inherit (inputs) nixpkgs; });
           extraModules = [
             inputs.nixos-raspberrypi.nixosModules."raspberry-pi-5".base
             inputs.nixos-raspberrypi.nixosModules.sd-image

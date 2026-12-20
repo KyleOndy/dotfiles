@@ -39,8 +39,11 @@ cogsworth input and needs that ssh key.
 `make deploy-rs-all-dry` runs `nix flake check`, then dry-activates tiger,
 pika and cogsworth. `make deploy-all` switches this machine and then
 deploys every deploy-rs host; `make -k deploy-all` continues past a failed
-one. `make help` lists only the targets marked `##`, which leaves out just
-`deploy-rs-gcroots`, an internal helper.
+one.
+
+cogsworth's kernel comes prebuilt from nixos-raspberrypi's cache, which trex
+trusts. Compiling it takes an hour, so if a deploy starts building
+`linux_rpi`, something changed its inputs or their cache doesn't have it yet.
 
 pika holds tier 2 of `docs/backup-strategy.md` and opens every connection
 itself: tiger holds no credential for it and cannot initiate anything toward

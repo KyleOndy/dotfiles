@@ -599,7 +599,6 @@ and the deletion of a running build's input (Q2).
   optimise the store
   ([daemon.cc](https://github.com/NixOS/nix/blob/2.34.9/src/libstore/daemon.cc#L743-L765)).
   A session can delete every unrooted path: no corruption, just rebuilds.
-  The cogsworth kernel already has deploy-rs GC roots.
 - **Build users.** The client sets its own max-jobs, so a session can hold
   all 32 build users and stall a host deploy until it is killed. The spike
   had all 32 in use across both daemons, with the rest queued.

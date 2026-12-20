@@ -41,10 +41,6 @@ NIX_BUILD := $(if $(NOM),nom,nix) build
 # from passing as nom's exit status.
 WITH_NOM = $(if $(NOM),set -o pipefail; $(1) --log-format internal-json -v 2>&1 | nom --json,$(1))
 
-# GC roots for builds no substituter serves, so a garbage collection on
-# this machine does not force a rebuild. Each build replaces its own root.
-DEPLOY_GC := $(HOME)/.local/state/deploy-rs/gcroots
-
 # Lift this repo's core.sshCommand into GIT_SSH_COMMAND so Nix's git+ssh
 # fetchers (e.g. the private cogsworth flake input) use the same key as
 # git operations in this worktree. Repo-level core.sshCommand only
@@ -143,29 +139,16 @@ deploy-mac: deploy ## Deploy work-mac (set WORK_CONFIG=/path/to/work for work co
 deploy-trex: HOST := trex
 deploy-trex: deploy ## Deploy trex
 
-# Every kernel output plus the configfile, because cogsworth's dtbo overlays
-# build from kernel.dev and nixpkgs' ASLR sysctl reads the configfile. A
-# collected dev output rebuilds the whole kernel.
-.PHONY: deploy-rs-gcroots
-deploy-rs-gcroots:
-	$(NIX_BUILD) $(IMPURE) --out-link $(DEPLOY_GC)/cogsworth-kernel \
-	  .#nixosConfigurations.cogsworth.config.system.build.kernel^* \
-	  .#nixosConfigurations.cogsworth.config.system.build.kernel.configfile \
-	  .#nixosConfigurations.cogsworth.config.system.modulesTree
-
 .PHONY: deploy-rs
-deploy-rs: $(if $(filter cogsworth,$(HOST)),deploy-rs-gcroots)
 deploy-rs: ## Deploy to the deploy-rs host HOST selects (tiger, pika, cogsworth)
 	$(call WITH_NOM,deploy --skip-checks .#$(HOST) -- $(IMPURE))
 
 .PHONY: deploy-rs-all
-deploy-rs-all: deploy-rs-gcroots
 deploy-rs-all: ## flake check, then deploy tiger, pika and cogsworth
 	$(call WITH_NOM,nix flake check $(IMPURE) -L)
 	$(call WITH_NOM,deploy --skip-checks . -- $(IMPURE))
 
 .PHONY: deploy-rs-all-dry
-deploy-rs-all-dry: deploy-rs-gcroots
 deploy-rs-all-dry: ## flake check, then dry-activate tiger, pika and cogsworth
 	$(call WITH_NOM,nix flake check $(IMPURE) -L)
 	$(call WITH_NOM,deploy --skip-checks --dry-activate . -- $(IMPURE))
