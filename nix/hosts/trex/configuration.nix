@@ -48,8 +48,13 @@ in
       inherit (config.nix.settings) sandbox extra-sandbox-paths builders-use-substitutes;
       # Plain lists, which replace Nix's built-in cache.nixos.org, so both
       # carry it. alamode-nix-daemon.nix copies them into its own nix.conf.
-      substituters = config.nix.settings.extra-substituters ++ [ "https://cache.nixos.org/" ];
+      substituters = config.nix.settings.extra-substituters ++ [
+        "https://cache.nixos.org/"
+        # cogsworth's kernel, which otherwise compiles here for an hour.
+        "https://nixos-raspberrypi.cachix.org"
+      ];
       trusted-public-keys = config.nix.settings.extra-trusted-public-keys ++ [
+        "nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI="
         "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
       ];
     };
