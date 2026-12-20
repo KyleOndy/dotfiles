@@ -193,6 +193,7 @@ in
     owner = "cogsworth";
     content = ''
       COGSWORTH_MAIL_HOST=london.mxroute.com
+      COGSWORTH_MAIL_RECEIVED_HOSTS=london.mxroute.com,london.mxrouting.net
       COGSWORTH_MAIL_USER=cogs@ondy.org
       COGSWORTH_MAIL_PASSWORD=${config.sops.placeholder.cogsworth_mail_password}
       COGSWORTH_MAIL_ALLOWED_SENDERS=${config.sops.placeholder.cogsworth_mail_allowed_senders}
