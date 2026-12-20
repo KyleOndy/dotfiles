@@ -110,11 +110,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797778762,
-        "narHash": "sha256-/jlum5lxaHTK8tCCmSTmeptzSBYV+8zpNo8WL3XAXLQ=",
+        "lastModified": 1797786547,
+        "narHash": "sha256-AKLxhf2LcrBzJdA3xp4qfeBLyeBOCH6b6Y3Kzxm2FSk=",
         "ref": "main",
-        "rev": "a342622d128f3f75a4a7ba1268a3590e358a3637",
-        "revCount": 489,
+        "rev": "a62f22aa4aa5dca81ca07a2db4b752d1a68b5ab4",
+        "revCount": 499,
         "type": "git",
         "url": "ssh://git@github.com/KyleOndy/cogsworth"
       },
@@ -635,11 +635,11 @@
     },
     "nixpkgs-master": {
       "locked": {
-        "lastModified": 1797778468,
-        "narHash": "sha256-gV1l7apEe62lGLvJt0xj32Q9w8jTkoycs0CJudz7xOc=",
+        "lastModified": 1797786014,
+        "narHash": "sha256-+fTeBorMSxNyNJ/BWl1p8x1F3p1QVqXq9X2SvUF03vE=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "d2943ec5b2720b2e6f527112f471ee8cafd3a43b",
+        "rev": "97da7a62e8e74e798596dfe0270bcdc4e6b7c645",
         "type": "github"
       },
       "original": {
@@ -719,11 +719,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797778972,
-        "narHash": "sha256-eIfHn2gju9dKxuYLml+/Nsk9PHSzIRG9GK3DYtmhueE=",
+        "lastModified": 1797785099,
+        "narHash": "sha256-qzc9TPs2E1pqOdWKmYhmULpnNTF8qfh1vXeA3KEwVOg=",
         "owner": "nix-community",
         "repo": "NUR",
-        "rev": "e1d1287e72b5ce811e32e6ee2b02e2e1defb374a",
+        "rev": "0caeff42345af4b8d4060f3d980eb18c1d9297a6",
         "type": "github"
       },
       "original": {
