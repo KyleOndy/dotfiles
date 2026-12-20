@@ -134,10 +134,9 @@
       #
       # inputs.cogsworth.overlays.default is deliberately absent. It is a
       # git+ssh input, so applying it here forced every host to fetch a
-      # private repo just to evaluate. The overlay defines exactly one
-      # attribute (`cogsworth`), consumed only by cogsworth's own
-      # nixosModule, so it now lives beside that consumer in cogsworth's
-      # extraModules. Keeping private inputs out of the shared path is what
+      # private repo just to evaluate. The overlay defines only cogsworth's
+      # own packages, consumed only by cogsworth's own nixosModule, so it
+      # lives beside that consumer in cogsworth's extraModules. Keeping private inputs out of the shared path is what
       # lets a host build its own closures without carrying a GitHub key.
       overlays = [
         inputs.nur.overlays.default

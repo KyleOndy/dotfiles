@@ -110,11 +110,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797788800,
-        "narHash": "sha256-jI07mmv6GBLpBApHhP/JMp/fX09WjSsDYJCcKeXdCX0=",
+        "lastModified": 1797795068,
+        "narHash": "sha256-tkA0NPnFJsHajiYaDmKJ5M8SExWiemwFQ06dqIiFsdA=",
         "ref": "main",
-        "rev": "bda7483fb5557eb75d451ef909925a05d1963a7a",
-        "revCount": 508,
+        "rev": "345f282b96a759376fba510f6505c77a068ee75e",
+        "revCount": 512,
         "type": "git",
         "url": "ssh://git@github.com/KyleOndy/cogsworth"
       },
