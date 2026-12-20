@@ -14,7 +14,7 @@ package. Installed through `hmFoundry.dev` (`nix/modules/hm_modules/dev/core.nix
   has to source it with that line, byte for byte.
 - **`completions/`**: zsh completions, installed to `share/zsh/site-functions`.
   Only the `git-*` commands have one. `dots_common.bash` is their shared helper;
-  the build points them at it by absolute path and swaps its `gawk` for a store
+  the build points them at it by absolute path and swaps its `jq` for a store
   path.
 
 ## Runtime dependencies

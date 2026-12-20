@@ -2,7 +2,7 @@
 {
   lib,
   stdenv,
-  gawk,
+  jq,
 }:
 
 stdenv.mkDerivation {
@@ -30,9 +30,9 @@ stdenv.mkDerivation {
 
     sed -i -e "s|source dots_common\.bash|source $out/share/zsh/site-functions/dots_common\.bash|" $out/share/zsh/site-functions/* || true
 
-    # Replace gawk with absolute Nix store path for runtime availability
+    # Replace jq with absolute Nix store path for runtime availability
     substituteInPlace $out/share/zsh/site-functions/dots_common.bash \
-      --replace-fail "gawk" "${gawk}/bin/gawk"
+      --replace-fail "jq -r" "${jq}/bin/jq -r"
   '';
 
   meta = with lib; {

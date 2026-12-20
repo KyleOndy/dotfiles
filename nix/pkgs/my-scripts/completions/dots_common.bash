@@ -58,24 +58,8 @@ _linear_tickets() {
 	# each item needs to have the following format
 	#     PROJ-1234\:'[Foo]: do things'
 	#     PROJ-2345\:'foobar'
-	# TODO: do I need to escape the summary field for single quote (') characters?
-
-	# linear-cli outputs a table with ANSI colors, columns: priority, ID, title, labels, estimate, state, updated
-	# We need to: strip ANSI codes, skip header, extract ID and title
-	linear issue list -s started -s unstarted --sort priority --no-pager 2>/dev/null |
-		sed -r "s/\x1B\[([0-9]{1,3}(;[0-9]{1,2})?)?[mGK]//g" |
-		tail -n +2 |
-		gawk '{
-      # Extract ID (pattern: [A-Z]+-[0-9]+)
-      match($0, /[A-Z]+-[0-9]+/, id);
-      # Extract everything after the ID as the title (until labels column which starts with emoji or whitespace)
-      match($0, /[A-Z]+-[0-9]+[[:space:]]+(.+?)[[:space:]]{2,}/, arr);
-      if (id[0] != "" && arr[1] != "") {
-        # Remove trailing whitespace from title
-        gsub(/[[:space:]]+$/, "", arr[1]);
-        printf "%s\\:\047%s\047\n", id[0], arr[1];
-      }
-    }'
+	linear issue mine -s started -s unstarted --sort priority --json 2>/dev/null |
+		jq -r '.[] | "\(.identifier)\\:" + (.title | @sh)'
 }
 
 _linear_tickets_cached() {
