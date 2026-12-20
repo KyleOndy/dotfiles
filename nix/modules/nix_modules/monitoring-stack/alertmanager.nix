@@ -75,16 +75,6 @@ in
               receiver = "null";
             }
             {
-              # The humidifier and condensate pump plug has been off Wi-Fi
-              # since 2026-11-27 and is presumed dead. It stays in the esphome
-              # scrape job so a revived plug shows up on the Appliances
-              # dashboard, and its alerts stay visible in the UI unmailed.
-              match = {
-                host = "condensate-pump";
-              };
-              receiver = "null";
-            }
-            {
               # Each one is a battery to order, a SATA cable to reseat, a file
               # to listen to or disks to buy, nothing an hour changes. The CRC
               # and review rules' 1d windows keep them firing for a day after a

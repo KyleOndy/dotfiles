@@ -2183,14 +2183,6 @@ in
                     host = "sump-pump";
                   };
                 }
-                {
-                  # Feeds the HVAC humidifier and the condensate pump that
-                  # drains it. Its firmware and web UI name it dehumidifier.
-                  targets = [ "192.168.3.68:80" ];
-                  labels = {
-                    host = "condensate-pump";
-                  };
-                }
               ];
             }
             # The monitoring stack scraping itself. Without these, a stalled

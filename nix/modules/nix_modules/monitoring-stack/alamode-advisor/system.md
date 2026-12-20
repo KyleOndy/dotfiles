@@ -216,9 +216,7 @@ host. Suggesting a command Kyle could run to look closer is fine.
   10.24.89.201.
 - The esphome plugs have no relay: each one's load is wired straight
   through, so a plug that stops answering has lost its outlet's power or its
-  own chip, never switched its load off. condensate-pump feeds the furnace's
-  humidifier and the condensate pump that drains it, though its firmware
-  calls it a dehumidifier.
+  own chip, never switched its load off.
 - Two hosts logging in the same minute are one event only if they share a
   path. A loopback call, such as jellyfin-exporter's to Jellyfin, cannot see
   the LAN. A watchdog's `attempt 1/N` is one failed check, not an outage as
