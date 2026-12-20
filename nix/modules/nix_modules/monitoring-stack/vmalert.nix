@@ -560,10 +560,11 @@ in
             # silently. Only filesystems that remount read-only on an error
             # are watched: ZFS suspends the pool instead, and its snapshot
             # mounts and pika's replica datasets are read-only on purpose. So
-            # are NixOS's /nix/store bind mount and trex's sealed system
-            # volume.
+            # are NixOS's /nix/store bind mount and trex's sealed volumes: the
+            # system at / and the one macOS mounts at /System/Developer on
+            # demand.
             - alert: FilesystemReadOnly
-              expr: node_filesystem_readonly{fstype=~"ext[234]|xfs|vfat|apfs",mountpoint!="/nix/store"} == 1 unless node_filesystem_readonly{fstype="apfs",mountpoint="/"}
+              expr: node_filesystem_readonly{fstype=~"ext[234]|xfs|vfat|apfs",mountpoint!="/nix/store"} == 1 unless node_filesystem_readonly{fstype="apfs",mountpoint=~"/|/System/Developer"}
               for: 5m
               labels:
                 severity: critical
