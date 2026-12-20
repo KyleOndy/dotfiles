@@ -55,7 +55,7 @@ Steps:
    - A `Playback stopped reported by app` line can be Jellyfin's own idle
      check, which every 5 minutes stops a session that sent no report for
      over 5
-     ([SessionManager.cs](https://github.com/jellyfin/jellyfin/blob/v10.11.11/Emby.Server.Implementations/Session/SessionManager.cs#L644-L667)).
+     ([SessionManager.cs](https://github.com/jellyfin/jellyfin/blob/v12.4/Emby.Server.Implementations/Session/SessionManager.cs#L639-L667)).
      It is that check when caddy-access has no
      `POST /Sessions/Playing/Stopped` from the client and
      `Transcoding kill timer stopped` follows 60-120 s later. Its position
@@ -154,11 +154,17 @@ Steps:
      So is a client whose progress reports and segment requests stop in
      the same second with no retry: it hung or quit on its own. A remote
      client's progress reports are its `POST /Sessions/Playing/Progress`
-     lines in caddy-access, every 10 s from jellyfin-roku. Jellyfin's
-     `PingTranscodingJob` DBG lines also come from its own 1 s progress
-     timer and go on after the client is gone, so they never show a client
-     alive; on the LAN, which bypasses Caddy, a throttler gap that still
-     moves does. A restart
+     lines in caddy-access, every 10 s from jellyfin-roku. Jellyfin logs a
+     `PingTranscodingJob` DBG line at every progress event
+     ([TranscodeManager.cs](https://github.com/jellyfin/jellyfin/blob/v12.4/MediaBrowser.MediaEncoding/Transcoding/TranscodeManager.cs#L708-L716)):
+     the client's reports, and between them its own 1 s progress timer,
+     which goes on after the client is gone but skips a paused session
+     ([SessionInfo.cs](https://github.com/jellyfin/jellyfin/blob/v12.4/MediaBrowser.Controller/Session/SessionInfo.cs#L406-L422)).
+     So `isUsedPaused: False` never shows a client alive, and
+     `isUsedPaused: True` is the client itself reporting. On the LAN, which
+     bypasses Caddy, a throttler gap that still moves also shows it alive.
+     Pings naming a job Jellyfin already killed hold nothing and are not a
+     finding. A restart
      that resumes past the stall point says nothing about the file there.
    - A Jellyfin restart at a deploy's `switching to system configuration`
      line is not a finding: name it under Checked, with the client if it
