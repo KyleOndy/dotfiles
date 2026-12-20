@@ -243,6 +243,7 @@ in
       "fujifilm-tether-app" # X-T5 tethered shooting over USB-C or Wi-Fi
       "google-chrome" # for Claude in Chrome; updates itself, nixpkgs' read-only copy can't
       "karabiner-elements" # applies the Kensington trackball remapping, see home.nix
+      "linear"
       "shottr" # screenshot tool the trackball buttons trigger
     ];
   };

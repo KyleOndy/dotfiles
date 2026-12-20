@@ -172,7 +172,6 @@
       ];
       text = lib.removePrefix "#!/usr/bin/env bash\n" (builtins.readFile ./disk-reclaim.sh);
     })
-    linear-cli
     opencode
     pdm
     pulumi

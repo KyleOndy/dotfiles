@@ -50,5 +50,6 @@
 
   home.packages = with pkgs; [
     deploy-rs # nixos deployment
+    linear-cli
   ];
 }

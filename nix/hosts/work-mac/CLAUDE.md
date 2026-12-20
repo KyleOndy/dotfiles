@@ -50,3 +50,8 @@ Shottr is installed here too. Its one-time manual setup is in
 So is Alacritty's Full Disk Access signing setup, in the same README. Its build
 command works here unchanged, and the switch is
 `make deploy-mac WORK_CONFIG=/Users/kondy/work/nix`.
+
+`linear` needs two logins here, `linear auth login` once for each workspace.
+The first one becomes the default, so log in to work first. `.linear.toml` at
+this repo's root picks the personal workspace. An exported `LINEAR_API_KEY`
+beats all of that, so keep it out of the shell.

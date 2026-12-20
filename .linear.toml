@@ -1,0 +1,4 @@
+# work-mac's default login is the work workspace. These issues live in the
+# personal one.
+workspace = "ondy-org"
+team_id = "OND"

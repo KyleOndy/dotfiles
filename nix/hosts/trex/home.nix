@@ -181,6 +181,11 @@ in
   # notmuch, neomutt and mbsync. tiger's mail-backup is the only other copy.
   hmFoundry.terminal.email.enable = true;
 
+  # The CLI's default team outside a repo that names its own.
+  xdg.configFile."linear/linear.toml".text = ''
+    team_id = "OND"
+  '';
+
   hmFoundry.dev = {
     agent-context.skills = [
       {

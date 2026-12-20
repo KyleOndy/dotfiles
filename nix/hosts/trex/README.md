@@ -94,6 +94,15 @@ permission in System Settings -> Privacy & Security. Its preferences, the
 Option+Tab trigger included, come from `nix/modules/darwin_modules/alt-tab.nix`
 and take effect the next time AltTab launches, since it caches them in memory.
 
+### Linear
+
+The CLI keeps its API key in the login keychain, so each Mac logs in once. The
+app has its own login.
+
+```bash
+pass show linear.app/api/trex | head -n1 | linear auth login
+```
+
 ### Alacritty Full Disk Access
 
 ```
